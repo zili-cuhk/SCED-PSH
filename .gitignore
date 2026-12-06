@@ -1,0 +1,4 @@
+results/
+output/
+*.asv
+.DS_Store

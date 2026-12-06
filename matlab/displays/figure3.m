@@ -1,0 +1,128 @@
+function figure3(res_dir, out_dir)
+%FIGURE3  Figure 3: selection results of SCED in the larger-dimensional settings (cells 1-12):
+%   Pcorr (%), MSE, FP, FN and Size in Cases A and B, for (a) n = 300 with p = 100, 200, 400 and
+%   (b) n = 500 with p = 200, 400, 600; rho = 0.25, 45% censoring.  Circular bar chart: one
+%   sector per measure, a group of three bars (p1 < p2 < p3) per case; bar length proportional
+%   to the value, on a scale shared by the two panels (Pcorr from 0 to 100).
+%   Writes figure3_large_p.pdf and figure3_large_p.csv to out_dir.
+if nargin < 2 || isempty(out_dir), out_dir = fullfile(res_dir, '..', 'output'); end
+if ~exist(out_dir, 'dir'), mkdir(out_dir); end
+C = load_cells(res_dir);
+plist = {[100 200 400], [200 400 600]};
+nlist = [300 500];
+metrics = {'Pcorr', 'MSE', 'FP', 'FN', 'Size'};
+V = nan(2, 2, 3, 5);                                  % panel x case x p x metric
+T = cell(0, 9);
+for i = 1:2
+    for c = 1:2
+        cs = 'AB';
+        for q = 1:3
+            k = find_cell(C, cs(c), nlist(i), plist{i}(q), 0.25, 0.45);
+            if isempty(k), continue; end
+            m = sel_metrics(C(k).a.beta_hat, C(k).a.truth, C(k).a.act, 0.25);
+            V(i, c, q, :) = [m.Pcorr, m.MSE, m.FP, m.FN, m.Size];
+            T(end + 1, :) = {nlist(i), plist{i}(q), cs(c), m.Pcorr, m.MSE, m.FP, m.FN, m.Size, ...
+                             sprintf('p%d', q)}; %#ok<AGROW>
+        end
+    end
+end
+if all(isnan(V(:)))
+    fprintf('no larger-p results: Figure 3 skipped\n');
+    return;
+end
+vmax = zeros(1, 5);
+for j = 1:5
+    vj = V(:, :, :, j);
+    vmax(j) = nice_max(max(vj(:), [], 'omitnan'));
+end
+vmax(1) = 100;
+
+pcol = [0.89 0.55 0.60; 0.45 0.62 0.80; 0.55 0.76 0.52];        % p1, p2, p3
+bg = [0.98 0.95 0.86; 0.93 0.96 0.89; 0.99 0.94 0.80; 0.97 0.92 0.95; 0.94 0.92 0.97];
+rim = [0.85 0.75 0.45; 0.62 0.75 0.50; 0.95 0.75 0.25; 0.85 0.55 0.70; 0.70 0.60 0.85];
+labels = {'Pcorr', 'MSE', 'FP', 'FN', 'Size'};
+r0 = 0.40;  R = 1.0;
+span = 2 * pi / 5;  edge = 0.10;  gap = 0.08;
+bw = (span - 2 * edge - gap) / 6;                      % angular width of one bar
+
+f = figure('Visible', 'off', 'Units', 'centimeters', 'Position', [0 0 19 10.5], 'Color', 'w');
+tl = tiledlayout(f, 1, 2, 'TileSpacing', 'tight', 'Padding', 'compact');
+for i = 1:2
+    ax = nexttile(tl);
+    hold(ax, 'on');
+    axis(ax, 'equal');  axis(ax, 'off');
+    for j = 1:5
+        t0 = (j - 1) * span;
+        ann(ax, t0 + 0.02, t0 + span - 0.02, r0, R, bg(j, :), 'none');              % background
+        ann(ax, t0 + 0.02, t0 + span - 0.02, R + 0.05, R + 0.09, rim(j, :), 'none'); % outer rim
+        for g = 0.25:0.25:1                                                          % grid
+            th = linspace(t0 + 0.02, t0 + span - 0.02, 60);
+            [x, y] = pol(th, r0 + g * (R - r0));
+            plot(ax, x, y, '-', 'Color', [0.80 0.80 0.80], 'LineWidth', 0.3);
+        end
+        [x, y] = pol(t0 + 0.05, R - 0.02);
+        text(ax, x, y, tick_label(vmax(j)), 'FontSize', 5, 'Color', [0.45 0.45 0.45], ...
+             'HorizontalAlignment', 'center');
+        [x, y] = pol(t0 + span / 2, R + 0.20);
+        text(ax, x, y, labels{j}, 'FontSize', 8, 'FontWeight', 'bold', 'HorizontalAlignment', 'center');
+        for c = 1:2
+            tg = t0 + edge + (c - 1) * (3 * bw + gap);
+            for q = 1:3
+                v = V(i, c, q, j);
+                if isnan(v), continue; end
+                ta = tg + (q - 1) * bw + 0.01;
+                tb = tg + q * bw - 0.01;
+                r1 = r0 + (R - r0) * min(v / vmax(j), 1);
+                ann(ax, ta, tb, r0, max(r1, r0 + 0.004), pcol(q, :), [0.35 0.35 0.35]);
+            end
+            [x, y] = pol(tg + 1.5 * bw, r0 - 0.07);
+            text(ax, x, y, ['Case ' char('A' + c - 1)], 'FontSize', 5.5, 'HorizontalAlignment', 'center');
+        end
+    end
+    xlim(ax, [-1.35 1.35]);  ylim(ax, [-1.35 1.35]);
+    title(ax, sprintf('(%s) n = %d', char('a' + i - 1), nlist(i)), 'FontSize', 10, 'FontWeight', 'bold');
+end
+h = gobjects(3, 1);
+ax = nexttile(tl, 1);
+for q = 1:3
+    h(q) = patch(ax, NaN, NaN, pcol(q, :), 'EdgeColor', [0.35 0.35 0.35]);
+end
+lg = legend(h, {'p1 (a: 100, b: 200)', 'p2 (a: 200, b: 400)', 'p3 (a: 400, b: 600)'}, ...
+            'Orientation', 'horizontal', 'FontSize', 8, 'Box', 'off');
+lg.Layout.Tile = 'north';
+file = fullfile(out_dir, 'figure3_large_p.pdf');
+exportgraphics(f, file, 'ContentType', 'vector');
+close(f);
+write_csv(fullfile(out_dir, 'figure3_large_p.csv'), {'n', 'p', 'case', 'Pcorr', 'MSE', 'FP', 'FN', ...
+                                                     'Size', 'bar'}, T);
+fprintf('written %s and .csv (scale maxima: Pcorr %g, MSE %g, FP %g, FN %g, Size %g)\n', file, vmax);
+end
+
+
+function [x, y] = pol(t, r)
+% clockwise angle t from the top
+x = r .* sin(t);
+y = r .* cos(t);
+end
+
+
+function ann(ax, ta, tb, r0, r1, col, ec)
+th = linspace(ta, tb, max(8, ceil(60 * (tb - ta))));
+[xo, yo] = pol(th, r1);
+[xi, yi] = pol(fliplr(th), r0);
+patch(ax, [xo, xi], [yo, yi], col, 'EdgeColor', ec, 'LineWidth', 0.3);
+end
+
+
+function m = nice_max(v)
+if ~(v > 0), m = 1; return; end
+e = 10 ^ floor(log10(v));
+for s = [1 1.2 1.5 2 2.5 3 4 5 6 8 10]
+    if s * e >= v, m = s * e; return; end
+end
+end
+
+
+function s = tick_label(v)
+if v >= 10, s = sprintf('%g', round(v)); else, s = sprintf('%g', v); end
+end
