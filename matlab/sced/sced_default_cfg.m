@@ -23,7 +23,7 @@ cfg.tau = [];
 cfg.schedule = 'full';             % 'full' (all coordinates) or 'block' (block-coordinate descent)
 cfg.block_size = 10;
 % criterion and candidate set of (gamma, kappa), the same in every setting, fixed by the pilot
-% study (Supplementary Section S3.4; RUN_PILOT_CELL, PILOT_GRID_SUMMARY, output/pilot_grid.csv):
+% study (Supplementary Section S3.4; RUN_PILOT_CELL, TableS6.m, output/tableS6_pilot_grid.csv):
 % EBIC with xi = 1 (cfg.ebic_xi below) and the points of the full grid PILOT_FULL_GRID with
 % gamma <= 0.0046 and kappa <= 0.07, 4 x 5 = 20 points
 cfg.gamma_grid = logspace(log10(5e-4), log10(0.02), 6);

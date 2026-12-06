@@ -19,40 +19,68 @@ tuning parameters by the criterion of the original code, −ℓₙ(β̂)/n + df 
 
 ## Requirements
 
-MATLAB R2020b or later; no toolboxes. The shell script `run_all.sh` runs on macOS or Linux.
+MATLAB R2021a or later; no toolboxes. The shell script `run_all.sh` (optional) runs on macOS or
+Linux.
 
-## Reproducing the paper
+## One file per table and figure
+
+Every table and figure of the paper has its own file in this folder. Run it in MATLAB with this
+folder as the current folder,
 
 ```
-bash run_all.sh check      # tests and a miniature of the whole pipeline, a few minutes
-bash run_all.sh pilot      # pilot study for the SCED candidate set (Supplementary Section S3.4)
-bash run_all.sh            # full run in the background; then every display is written to output/
-bash run_all.sh threshold  # after the full run: GSELO's zero threshold (Supplementary Table S7)
+>> Table1
+```
+
+or from a shell, `matlab -batch Table1`. The file computes the results it needs that are not yet
+saved in `results/` and writes the table or figure to `output/`. Every simulation setting is saved
+as soon as it is finished, so an interrupted run resumes where it stopped, and results used by
+several displays (for example, the simulations of Table 1 for Table 3 and Figure 6) are computed
+once. `Table1('check')` runs the same code on a miniature of the computation (2 replications in a
+few settings, in `results/check/`), in a minute or two.
+
+| Display | File | Computation it needs | Time from scratch | Output (`output/`) |
+|---|---|---|---|---|
+| Figure 1: SCED penalty | `Figure1.m` | none | seconds | `figure1_sced_penalty.pdf` |
+| Figure 2: SCED and other penalties | `Figure2.m` | none | seconds | `figure2_penalties.pdf` |
+| Table 1: selection, Case A, eight methods | `Table1.m` | SCED and the seven competing methods, 16 settings of Case A | 25 min | `table1_selection_caseA.tex/.csv` |
+| Table 2: selection, Case B, eight methods | `Table2.m` | the same, 16 settings of Case B | 25 min | `table2_selection_caseB.tex/.csv` |
+| Table 3: estimation, Case A | `Table3.m` | SCED, 16 settings of Case A | 5 min | `table3_estimation_caseA.tex/.csv` |
+| Figure 3: larger dimensions | `Figure3.m` | SCED, 12 settings with p = 100 to 600 | 40 min | `figure3_large_p.pdf/.csv` |
+| Figure 4: paths over γ | `Figure4.m` | SCED paths, 2 settings | 1 min | `figure4_paths_gamma.pdf` |
+| Figure 5: paths over κ | `Figure5.m` | as Figure 4 | 1 min | `figure5_paths_kappa.pdf` |
+| Figure 6: computing times | `Figure6.m` | SCED and the competing methods, 4 settings of Table 1 | 6 min | `figure6_times.pdf/.csv` |
+| Table 4: GSE5479 data | `Table4.m` | main analysis of Section 4 | 1 min | `table4_gse5479.tex/.csv` |
+| Table S2: estimation, larger dimensions | `TableS2.m` | as Figure 3 | 40 min | `tableS2_estimation_large_p.tex/.csv` |
+| Table S3: selection frequencies, Case A | `TableS3.m` | SCED, 32 settings of Tables 1–2 | 8 min | `tableS3_selfreq_caseA.tex/.csv` |
+| Table S4: selection frequencies, larger dimensions | `TableS4.m` | as Figure 3 | 40 min | `tableS4_selfreq_large_p.tex/.csv` |
+| Table S6: pilot study for SCED's criterion and candidate set | `TableS6.m` | pilot study, 44 settings | 10 min | `tableS6_pilot_grid.tex/.csv`, `tableS6_pilot_choice.txt` |
+| Table S7: GSELO's zero threshold, and SCED | `TableS7.m` | GSELO refitted with 19 thresholds and SCED, 32 settings | 20 min | `tableS7_gselo_threshold.tex/.csv`, `tableS7_gselo_threshold_cells.csv` |
+| Table S8: GSE5479, sensitivity analyses | `TableS8.m` | main and three sensitivity analyses | 3 min | `tableS8_gse5479_sensitivity.tex/.csv` |
+| Table S9: GSE5479, path over κ | `TableS9.m` | main analysis | 1 min | `tableS9_gse5479_kappa_path.tex/.csv` |
+| Table S10: GSE5479, bootstrap | `TableS10.m` | 200 bootstrap resamples | 65 min | `tableS10_gse5479_bootstrap.tex/.csv`, `tableS10_gse5479_bootstrap_resamples.csv` |
+
+Times are for one MATLAB process on a recent laptop when nothing is in `results/` yet; a
+computation shared with a display run before takes no time. Tables S1 and S5 describe the methods
+and contain no computed results. Tables 4 and S8–S10 need the GSE5479 files (below).
+
+### Running everything
+
+```
+bash run_all.sh check      # tests, and every display file in check mode (a few minutes)
+bash run_all.sh            # in the background: the computations not yet in results/ in parallel
+                           # MATLAB processes, then every display file
 bash run_all.sh status     # progress
+bash run_all.sh Table1     # one display file, in the foreground
 ```
 
-The full run takes about 1 hour with two MATLAB processes (the number of processes is chosen
-from the cores and memory; `bash run_all.sh 4` uses four). It can be stopped (`bash run_all.sh stop`)
-and resumed. Every table and figure can be remade from the results with `bash run_all.sh displays`.
+The full run takes about an hour with four MATLAB processes (the number of processes is chosen
+from the cores and memory; `bash run_all.sh 4` uses four). It can be stopped
+(`bash run_all.sh stop`) and resumed. `bash run_all.sh displays` runs every display file in the
+foreground, from the results so far. In MATLAB, `repro_displays` does the same.
 
-| Display | Script (`matlab/displays/`) | Simulation cells (`paper_cells.m`) | Output (`output/`) |
-|---|---|---|---|
-| Table 1: selection, Case A, eight methods | `table1.m` | 13–44 (SCED and competitors) | `table1_selection_caseA.tex/.csv` |
-| Table 2: selection, Case B, eight methods | `table2.m` | 13–44 (SCED and competitors) | `table2_selection_caseB.tex/.csv` |
-| Table 3: estimation, Case A | `table3.m` | 13–44 (SCED) | `table3_estimation_caseA.tex/.csv` |
-| Figure 3: larger dimensions | `figure3.m` | 1–12 (SCED) | `figure3_large_p.pdf/.csv` |
-| Figure 4: paths over γ (10⁻⁴ to 0.01, log scale) | `figure4.m` | 45–46 | `figure4_paths_gamma.pdf` |
-| Figure 5: paths over κ (0.001 to 0.05) | `figure5.m` | 45–46 | `figure5_paths_kappa.pdf` |
-| Figure 6: computing times, eight methods | `figure6.m` | 13, 21, 29, 37 (first 100 replications) | `figure6_times.pdf/.csv` |
-| Table S2: estimation, larger dimensions | `tableS2.m` | 1–12 (SCED) | `tableS2_estimation_large_p.tex/.csv` |
-| Table S7: GSELO's zero threshold, and SCED | `tableS7.m` | 13–44 (`run_all.sh threshold`) | `tableS7_gselo_threshold.tex/.csv`, `tableS7_gselo_threshold_cells.csv` |
-| Table 4: GSE5479 data | `matlab/realdata/table4_gse5479.m` | data (below) | `table4_gse5479.tex/.csv`, `table4_sensitivity.csv`, `table4_kappa_path.csv` |
+## Section 4: GSE5479 bladder cancer data (Tables 4 and S8–S10)
 
-Figures 1 and 2 of the paper only draw the penalty functions and are not part of this code.
-
-## Section 4: GSE5479 bladder cancer data (Table 4)
-
-`bash run_all.sh table4 DIR`, where the folder `DIR` holds three public files:
+Put three public files in the folder `data/GSE5479`:
 
 * `GSE5479_Final_processed_data_1.txt` and `GSE5479_Final_processed_data_2.txt`: processed
   expression data of GEO series GSE5479 (1381 probes, 404 tumors),
@@ -70,22 +98,20 @@ from bladder cancer, the event of interest; 33 deaths from other or unknown caus
 event; 183 censored; time: the progression-free survival time of Dyrskjøt et al.).
 The 1381 features of the processed data include the blank spots (SEQ1379–SEQ1390, two rows each)
 and the LNA control probes (SEQ1046–SEQ1061) of GEO platform GPL4060; these 40 features are removed,
-leaving 1341 probes. `matlab/realdata/table4_gse5479.m` then applies SCED to the standardized probes
-with age, sex, stage, grade and BCG/MMC instillation as unpenalized covariates (block-coordinate
-update with cyclic order as in the simulations with larger p, EBIC with ξ = 1 on the candidate set
-of the simulations), refits the Fine–Gray model with the clinical covariates and the selected
-probes (sandwich standard errors; descriptive p-values), and repeats the selection with deaths
-without progression dated at the death, with age as the only unpenalized covariate, and with the
-blocks visited in a random order (`table4_sensitivity.csv`). Each analysis is also run with κ
-extended to the other values of the pilot grid, 0.10, 0.15 and 0.20 (rows `wider`; the pilot study
-below chose κ ≤ 0.07 because these values gave more false negatives), and
-`table4_kappa_path.csv` lists the probes of the main analysis for κ from 0.03 to 0.12. Probe
-annotations (GenBank accessions) are those of platform GPL4060. `bash run_all.sh table4boot DIR`
-(in the background, about an hour) repeats the main analysis on 200 bootstrap resamples of the
-patients and reports how often each probe is selected, with the candidate set and with the wider κ
-set (`table4_bootstrap.csv`, `matlab/realdata/table4_bootstrap.m`).
+leaving 1341 probes. SCED is applied to the standardized probes with age, sex, stage, grade and
+BCG/MMC instillation as unpenalized covariates (block-coordinate update with cyclic order as in the
+simulations with larger p, EBIC with ξ = 1 on the candidate set of the simulations), and the
+Fine–Gray model is refitted with the clinical covariates and the selected probes (sandwich standard
+errors; descriptive p-values) (`Table4.m`). `TableS8.m` repeats the selection with deaths without
+progression dated at the death, with age as the only unpenalized covariate, and with the blocks
+visited in a random order, each also with κ extended to the other values of the pilot grid, 0.10,
+0.15 and 0.20 (the pilot study chose κ ≤ 0.07 because these values gave more false negatives).
+`TableS9.m` follows the main analysis for κ from 0.03 to 0.12, and `TableS10.m` repeats it on 200
+bootstrap resamples of the patients. The analyses are in `matlab/realdata/gse5479_unit.m`. Gene
+symbols of the reported probes (from their GenBank accessions on platform GPL4060) are in
+`matlab/realdata/gse5479_genes.csv`.
 
-## Pilot study for SCED's criterion and candidate set (Supplementary Section S3.4)
+## Pilot study for SCED's criterion and candidate set (Table S6)
 
 The criterion and the candidate set of (γ, κ), the same in every setting, were fixed in a pilot
 study on data independent of the reported results: in each of cells 1–44, 40 data sets from
@@ -96,21 +122,19 @@ code, and EBIC with ξ = 0, 0.5, 0.75, 1) and the candidate sets {κ ≤ κmax, 
 κmax ∈ {0.05, 0.07, 0.10, 0.20} and γmax the 3rd–6th value of the γ grid, are compared on the same
 fits. Rule: the highest Pcorr averaged over the settings of Tables 1–2 (ties: the larger set).
 Chosen: EBIC with ξ = 1 on κ ≤ 0.07 and γ ≤ 4.57·10⁻³ (20 points), the default of
-`matlab/sced/sced_default_cfg.m`. `bash run_all.sh pilot` reproduces the comparison
-(`output/pilot_grid.csv`, `matlab/simulation/run_pilot_cell.m`, `pilot_grid_summary.m`).
+`matlab/sced/sced_default_cfg.m` (`TableS6.m`, `matlab/simulation/run_pilot_cell.m`).
 
-## GSELO's zero threshold (Supplementary Table S7)
+## GSELO's zero threshold (Table S7)
 
 GSELO's local quadratic approximation never gives exact zeros, so its coefficients with
 |β| < t are set to zero (t = 10⁻⁴ in Tables 1–2; the authors' code uses 2·10⁻⁴). SCED needs no
-threshold: its zeros come from the KKT screening of Algorithm 1. `bash run_all.sh threshold`
-(after the full run) refits GSELO on the data sets of Tables 1–2 (cells 13–44, the same random
-streams and initial values) and thresholds its θ path at t = 1, 2, …, 9·10⁻⁵, 1, 2, …, 9·10⁻⁴ and
-10⁻³, with θ chosen for each t by the same criterion; the path itself does not depend on t, and
-the column t = 10⁻⁴ is GSELO of Tables 1–2 (checked). The table compares these with SCED's results
-of Tables 1–2: Pcorr averaged over all 32 settings, Cases A and B, and the hardest settings
-(Case A, n = 300, 45% censoring), FP, FN and MSE (`matlab/simulation/run_threshold_cell.m`,
-`matlab/displays/tableS7.m`; a few minutes).
+threshold: its zeros come from the KKT screening of Algorithm 1. `TableS7.m` refits GSELO on the
+data sets of Tables 1–2 (cells 13–44, the same random streams and initial values) and thresholds
+its θ path at t = 1, 2, …, 9·10⁻⁵, 1, 2, …, 9·10⁻⁴ and 10⁻³, with θ chosen for each t by the same
+criterion; the path itself does not depend on t, and the column t = 10⁻⁴ is GSELO of Tables 1–2
+(checked). The table compares these with SCED's results of Tables 1–2: Pcorr averaged over all 32
+settings, Cases A and B, and the hardest settings (Case A, n = 300, 45% censoring), FP, FN and MSE
+(`matlab/simulation/run_threshold_cell.m`).
 
 ## Simulation design (Section 3.1 and Supplementary Section S2)
 
@@ -125,9 +149,10 @@ Fine–Gray estimator converges to a pseudo-true coefficient vector, proportiona
 design (about 1.18 β₁ in Case A); MSE, bias and coverage are computed with respect to it
 (`matlab/sced/pseudo_true.m`). The active set is that of β₁.
 
-Replication r of cell c uses substream r of an `mrg32k3a` random stream with seed c, so every
-replication can be rerun on its own, and SCED and the competing methods are applied to the same
-data sets (this is checked when both are run).
+The settings are the cells of `matlab/simulation/paper_cells.m`. Replication r of cell c uses
+substream r of an `mrg32k3a` random stream with seed c, so every replication can be rerun on its
+own, and SCED and the competing methods are applied to the same data sets (this is checked when
+both are run).
 
 ## Methods
 
@@ -155,18 +180,21 @@ data sets (this is checked when both are run).
 `matlab/sced/test_sced.m` and `matlab/competitors/test_competitors.m` compare the MATLAB code with
 reference values computed by an independent implementation (files in the `test/` folders) and run
 internal consistency checks (finite-difference gradients and Hessians, a dense IPCW implementation,
-descent of the objective, KKT conditions). `bash run_all.sh check` runs both and a miniature of the
-whole pipeline.
+descent of the objective, KKT conditions). `bash run_all.sh check` (in MATLAB, `repro_check`) runs
+both and every display file in check mode.
 
 ## Layout
 
 ```
-run_all.sh                 launcher (check, full run, status, displays, Table 4)
+Figure1.m ... TableS10.m   one file per table and figure of the paper (table above)
+run_all.sh                 runs them from a shell (check, full run in parallel, status, one display)
 matlab/sced/               Fine-Gray loss, SCED fit and tuning, initial values, data generation
 matlab/competitors/        LASSO, ALASSO, SCAD, MCP, SELO, MIC, GSELO
-matlab/simulation/         simulation cells and drivers (SCED, competing methods, paths, pilot, GSELO threshold)
-matlab/displays/           one script per table and figure
-matlab/realdata/           Section 4 (GSE5479)
-matlab/repro_check.m       checks run by `run_all.sh check`
-results/, output/          created by the scripts (not part of the repository)
+matlab/simulation/         simulation settings (cells) and their runs: SCED, competing methods,
+                           paths, pilot study, GSELO threshold
+matlab/realdata/           Section 4 (GSE5479): data preparation, analyses, gene symbols
+matlab/displays/           functions shared by several displays (selection and estimation tables,
+                           path figures, accuracy measures)
+matlab/repro/              folders and settings of the display files, computation units, checks
+results/, output/, data/   created by the code or by the user (not part of the repository)
 ```

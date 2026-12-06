@@ -8,7 +8,7 @@ function a = run_pilot_cell(id, out_dir, subs)
 %   study uses substreams 1-200, so the pilot data are independent of the reported results.
 %   SCED is fitted as in RUN_SCED_CELL on the full grid PILOT_FULL_GRID (6 values of gamma x 8 of
 %   kappa), and the loss, the criterion value, the numbers of false positives and false negatives
-%   and the model size are kept for every grid point, so that PILOT_GRID_SUMMARY can compare
+%   and the model size are kept for every grid point, so that Table S6 (TableS6.m) can compare
 %   candidate sets (subsets of the grid) on the same fits.  Saved: out_dir/pilot/<tag>_pilot.mat.
 
 if nargin < 2 || isempty(out_dir), out_dir = fullfile(pwd, 'results'); end

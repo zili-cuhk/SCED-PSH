@@ -1,5 +1,5 @@
 function r = gse5479_fit(clin, G, time, status, opt)
-%GSE5479_FIT  SCED for Section 4 (TABLE4_GSE5479, TABLE4_BOOTSTRAP).
+%GSE5479_FIT  SCED for Section 4 (GSE5479_UNIT; Tables 4 and S8-S10).
 %   r = GSE5479_FIT(clin, G, time, status, opt)
 %   The columns of G (standardized probes) are penalized, those of clin (clinical covariates)
 %   are not.  lambda = log(n0); block-coordinate update (blocks of 10 covariates, cyclic order as

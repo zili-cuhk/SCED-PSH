@@ -1,0 +1,19 @@
+function Table1(mode)
+%TABLE1  Table 1 of the paper: selection results for the PSH model in Case A, SCED and the seven
+%   competing methods (n = 300, 500; (rho, p) = (0.25, 10), (0.25, 40), (0.5, 10), (0.5, 40);
+%   censoring rates 25% and 45%; 200 replications): Pcorr (%), MSE, FP, FN and Size.
+%
+%   Table1            writes output/table1_selection_caseA.tex and .csv
+%   Table1('check')   the same code on 2 replications of a few settings (results/check)
+%
+%   Computation: SCED (RUN_SCED_CELL) and the competing methods (RUN_COMPETITORS_CELL) in the 16
+%   settings of Case A (cells 13-16, 21-24, 29-32, 37-40 of PAPER_CELLS), each saved in results/
+%   when finished and not recomputed; about 25 minutes from scratch on one core.
+if nargin < 1, mode = ''; end
+addpath(genpath(fullfile(fileparts(mfilename('fullpath')), 'matlab')));
+o = repro_setup(mode);
+ids = paper_cell_ids('main', 'A');
+run_units(o, 'sced', ids);
+run_units(o, 'comp', ids);
+selection_table(load_cells(o.res), 'A', paper_methods(), o.res, fullfile(o.out, 'table1_selection_caseA'));
+end

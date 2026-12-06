@@ -7,7 +7,7 @@ function res = run_threshold_cell(id, out_dir, N, thr_list)
 %   value (SCED_INIT) and the same theta grid.  Its LQA path does not depend on the threshold, so
 %   the path is computed once and thresholded at each value t of thr_list (|b| < t set to zero),
 %   with theta chosen by the same criterion (SCED_IC) for each t (CMP_GSELO, option thr_list).
-%   The column for t = 1e-4 is GSELO of Tables 1-2 (checked by TABLES7).  SCED needs no
+%   The column for t = 1e-4 is GSELO of Tables 1-2 (checked by TableS7.m).  SCED needs no
 %   threshold: its zeros come from the KKT screening of Algorithm 1, so it is not refitted.
 %
 %   res = RUN_THRESHOLD_CELL(id)                       200 replications, ./results/threshold

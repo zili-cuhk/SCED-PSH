@@ -1,13 +1,26 @@
-function figure6(res_dir, out_dir, R)
-%FIGURE6  Figure 6: computing time per data set of the eight methods over the first R = 100
-%   replications, Case A, rho = 0.25, 25% censoring, (n, p) = (300, 10), (300, 40), (500, 10),
-%   (500, 40) (cells 37, 21, 29, 13).  SCED's time includes its initial value and the fits on the
-%   (gamma, kappa) candidate set; each competing method's time includes everything it needs (ALASSO and
-%   GSELO their initial values), one computational thread.  Writes figure6_times.pdf and
-%   figure6_times.csv (medians) to out_dir.
-if nargin < 2 || isempty(out_dir), out_dir = fullfile(res_dir, '..', 'output'); end
-if nargin < 3 || isempty(R), R = 100; end
-if ~exist(out_dir, 'dir'), mkdir(out_dir); end
+function Figure6(mode)
+%FIGURE6  Figure 6 of the paper: computing time per data set of the eight methods over the first
+%   R = 100 replications, Case A, rho = 0.25, 25% censoring, (n, p) = (300, 10), (300, 40),
+%   (500, 10), (500, 40).  SCED's time includes its initial value and the fits on the (gamma,
+%   kappa) candidate set; each competing method's time includes everything it needs (ALASSO and
+%   GSELO their initial values); one computational thread.
+%
+%   Figure6            writes output/figure6_times.pdf and figure6_times.csv (medians)
+%   Figure6('check')   the same code on 2 replications, n = 300 only (results/check)
+%
+%   Computation: SCED and the seven competing methods in cells 37, 21, 29 and 13 of PAPER_CELLS,
+%   the runs of Table 1 (all 200 replications are computed, the first 100 are used); about 6
+%   minutes from scratch on one core.
+if nargin < 1, mode = ''; end
+addpath(genpath(fullfile(fileparts(mfilename('fullpath')), 'matlab')));
+o = repro_setup(mode);
+C0 = paper_cells();
+ids = [C0(strcmp({C0.schedule}, 'full') & [C0.case_] == 'A' & [C0.rho] == 0.25 & [C0.cr] == 0.25).id];
+run_units(o, 'sced', ids);
+run_units(o, 'comp', ids);
+res_dir = o.res;
+out_dir = o.out;
+R = 100;
 C = load_cells(res_dir);
 allm = paper_methods();
 settings = [300 10; 300 40; 500 10; 500 40];

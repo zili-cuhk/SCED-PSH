@@ -1,22 +1,35 @@
-function T = tableS7(res_dir, out_dir)
-%TABLES7  Supplementary Table S7: sensitivity of GSELO to its zero threshold, compared with SCED
-%   (no threshold), on the data sets of Tables 1-2 (cells 13-44, 200 replications each).
+function TableS7(mode)
+%TABLES7  Supplementary Table S7: selection by GSELO with different zero thresholds and by SCED
+%   (no threshold), on the data sets of Tables 1-2 (cells 13-44 of PAPER_CELLS, 200 replications).
 %
 %   GSELO sets coefficients with |b| < t to zero (t = 1e-4 in Tables 1-2, 2e-4 in the authors'
 %   code); its theta path does not depend on t, and theta is chosen for each t by the same
 %   criterion (RUN_THRESHOLD_CELL, CMP_GSELO).  SCED's zeros come from the KKT screening of
-%   Algorithm 1, with no threshold; its results are those of Tables 1-2 (RUN_SCED_CELL).
+%   Algorithm 1, with no threshold; its results are those of Tables 1-2 (RUN_SCED_CELL).  When
+%   the GSELO results of Tables 1-2 are in results/, the column t = 1e-4 is checked against them
+%   (the same data, initial value and path, so the same selected sets).
 %
-%   Reads res_dir/cell*_arrays.mat (SCED), res_dir/threshold/GSELO_THR_*_arrays.mat and, to check
-%   that the column t = 1e-4 is GSELO of Tables 1-2, res_dir/GSELO_*_arrays.mat.  Writes to
-%   out_dir:
-%     tableS7_gselo_threshold.tex   selected thresholds (needs \usepackage{booktabs})
-%     tableS7_gselo_threshold.csv   every threshold: Pcorr (%) averaged over all settings, Case A,
-%                                   Case B and the hardest settings (Case A, n = 300, 45%
-%                                   censoring); FP, FN and MSE averaged over all settings
-%     tableS7_gselo_threshold_cells.csv   every setting and threshold
-if nargin < 2 || isempty(out_dir), out_dir = fullfile(res_dir, '..', 'output'); end
-if ~exist(out_dir, 'dir'), mkdir(out_dir); end
+%   TableS7            writes to output/
+%                        tableS7_gselo_threshold.tex   selected thresholds
+%                        tableS7_gselo_threshold.csv   every threshold: Pcorr (%) averaged over all
+%                                                      settings, Case A, Case B and the hardest
+%                                                      settings (Case A, n = 300, 45% censoring);
+%                                                      FP, FN and MSE averaged over all settings
+%                        tableS7_gselo_threshold_cells.csv   every setting and threshold
+%   TableS7('check')   the same code on 2 replications of a few settings (results/check); an
+%                      error if the column t = 1e-4 differs from GSELO of Tables 1-2
+%
+%   Computation: GSELO refitted with 19 thresholds (RUN_THRESHOLD_CELL) and SCED (RUN_SCED_CELL)
+%   in the 32 settings of Tables 1-2; about 20 minutes from scratch on one core.
+if nargin < 1, mode = ''; end
+addpath(genpath(fullfile(fileparts(mfilename('fullpath')), 'matlab')));
+o = repro_setup(mode);
+ids = paper_cell_ids('main');
+run_units(o, 'sced', ids);
+run_units(o, 'thr', ids);
+res_dir = o.res;
+out_dir = o.out;
+check = o.check;
 C = load_cells(res_dir);
 tdir = fullfile(res_dir, 'threshold');
 G = {};  ks = [];
@@ -30,8 +43,8 @@ end
 if isempty(ks)
     error('tableS7:noFiles', 'no GSELO threshold results (GSELO_THR_*_arrays.mat) in %s', tdir);
 end
-[~, o] = sort([C(ks).cell]);
-ks = ks(o);  G = G(o);
+[~, ord] = sort([C(ks).cell]);
+ks = ks(ord);  G = G(ord);
 tl = G{1}.thr_list(:)';
 K = numel(tl);
 nc = numel(ks);
@@ -74,6 +87,10 @@ if nchk > 0
     fprintf(['GSELO with threshold 1e-4 vs GSELO of Tables 1-2: the same selected sets in every ' ...
              'replication in %d of %d settings; largest difference of the estimates %.3g\n'], ...
             nsame, nchk, dmax);
+end
+if check && (dcr > 0 || (nchk > 0 && (nsame < nchk || dmax > 1e-6)))
+    error('TableS7:check', ['GSELO with the threshold 1e-4 differs from GSELO of Tables 1-2, or ' ...
+          'the data differ from those of the SCED run']);
 end
 
 % summary over the settings

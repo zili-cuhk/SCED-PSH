@@ -1,0 +1,41 @@
+function o = repro_setup(mode)
+%REPRO_SETUP  Folders and sizes used by the display files (Figure1.m, Table1.m, ..., TableS10.m).
+%
+%   o = REPRO_SETUP()         the paper: results in <root>/results, displays in <root>/output;
+%                             200 replications per simulation setting, 40 pilot data sets per
+%                             setting (substreams 201-240), 200 bootstrap resamples
+%   o = REPRO_SETUP('check')  a miniature of the computations, to test the code (run_all.sh
+%                             check): 2 replications, 2 pilot data sets and 2 bootstrap resamples,
+%                             simulation cells 11, 12, 21, 37, 41 and 45 of PAPER_CELLS only, the
+%                             first 200 probes of the GSE5479 data; results in
+%                             <root>/results/check/results, displays in <root>/results/check/output
+%
+%   Fields: root, check, data (folder of the GSE5479 files, <root>/data/GSE5479), res, out,
+%   N (replications), subs (pilot substreams), B (bootstrap resamples), cells (cells computed in
+%   check mode; [] = all), probes (number of GSE5479 probes in check mode; [] = all).
+if nargin < 1 || isempty(mode), mode = ''; end
+if ~(ischar(mode) || isstring(mode)) || ~any(strcmpi(mode, {'', 'check'}))
+    error('repro_setup:mode', 'The argument must be omitted or ''check''.');
+end
+root = fileparts(fileparts(fileparts(mfilename('fullpath'))));     % <root>/matlab/repro
+o = struct('root', root, 'check', strcmpi(mode, 'check'), 'data', fullfile(root, 'data', 'GSE5479'));
+if o.check
+    o.res = fullfile(root, 'results', 'check', 'results');
+    o.out = fullfile(root, 'results', 'check', 'output');
+    o.N = 2;
+    o.subs = 201:202;
+    o.B = 2;
+    o.cells = [11 12 21 37 41 45];
+    o.probes = 200;
+else
+    o.res = fullfile(root, 'results');
+    o.out = fullfile(root, 'output');
+    o.N = 200;
+    o.subs = 201:240;
+    o.B = 200;
+    o.cells = [];
+    o.probes = [];
+end
+if ~exist(o.res, 'dir'), mkdir(o.res); end
+if ~exist(o.out, 'dir'), mkdir(o.out); end
+end

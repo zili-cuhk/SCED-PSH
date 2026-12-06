@@ -16,7 +16,7 @@ function out = run_sced_cell(id, out_dir, N)
 %   Cells 45-46 run RUN_PATHS_CELL (Figures 4 and 5).
 %
 %   Saved for cell id with tag T: T.mat (the whole output), T_model.csv, T_coef.csv and
-%   T_arrays.mat (numeric arrays, read by the scripts in matlab/displays); cells 45-46 save
+%   T_arrays.mat (numeric arrays, read by the display files); cells 45-46 save
 %   T_paths.mat.
 
 if nargin < 2 || isempty(out_dir), out_dir = fullfile(pwd, 'results'); end
