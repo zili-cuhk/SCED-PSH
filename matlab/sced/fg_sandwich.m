@@ -1,12 +1,17 @@
-function [V, aux] = fg_sandwich(ZS, F, bS, lam, kap, th, penS, psi_term)
+function [V, aux] = fg_sandwich(ZS, F, bS, lam, kap, th, penS, psi_term, curv)
 %FG_SANDWICH  Fine and Gray (1999) robust covariance of the coefficients in ZS.
 %
 %   V = FG_SANDWICH(ZS, F, bS)                       % unpenalized (e.g. refitted / oracle) fit
-%   V = FG_SANDWICH(ZS, F, bS, lam, kap, th, penS)   % SCED fit on its selected set (S1.2)
+%   V = FG_SANDWICH(ZS, F, bS, lam, kap, th, penS)   % SCED fit on its selected set (S1.5)
+%   V = FG_SANDWICH(..., penS, psi_term, curv)       % curv = 'lqa' (default) or 'ee'
 %
 %     V = A^{-1} * sum_i (eta_i + psi_i)(eta_i + psi_i)' * A^{-1}        (sum scale)
-%     A = I_n(b) + (n/2) * lam * diag(psi'(|b|)/|b|)   (LQA curvature of the penalty on the
-%         sum scale, since Q*n/2 = -l_n + (n/2)*lam*sum psi)
+%     A = I_n(b) + (n/2) * lam * diag(c_j)   with the curvature of the penalty on the sum scale
+%         (Q*n/2 = -l_n + (n/2)*lam*sum psi):
+%           curv = 'lqa'  c_j = psi'(|b_j|)/|b_j|  (local quadratic approximation, Algorithm 1;
+%                         the standard errors of the paper)
+%           curv = 'ee'   c_j = psi''(|b_j|)       (Jacobian of the penalized estimating
+%                         equation; Supplementary Section S3.10)
 %     eta_i : IPCW martingale contribution  int (Z_i - Zbar(u)) w_i(u) dM_i(u)
 %     psi_i : correction for the Kaplan-Meier estimate of G (psi_term = true, default)
 %   Validated by Monte Carlo under a true PSH model: coverage 0.94-0.96 (see README).
@@ -17,6 +22,7 @@ if nargin < 5 || isempty(kap), kap = 0; end
 if nargin < 6 || isempty(th), th = 0; end
 if nargin < 7 || isempty(penS), penS = true(s, 1); end
 if nargin < 8 || isempty(psi_term), psi_term = true; end
+if nargin < 9 || isempty(curv), curv = 'lqa'; end
 bS = bS(:);
 penS = logical(penS(:));
 
@@ -26,7 +32,14 @@ A = (n / 2) * H;
 if lam > 0
     w = zeros(s, 1);
     ab = abs(bS(penS));
-    w(penS) = (n / 2) * lam * sced_dpsi(ab, kap, th) ./ max(ab, 1e-8);
+    switch lower(curv)
+        case 'lqa'
+            w(penS) = (n / 2) * lam * sced_dpsi(ab, kap, th) ./ max(ab, 1e-8);
+        case 'ee'
+            w(penS) = (n / 2) * lam * sced_d2psi(ab, kap, th);
+        otherwise
+            error('fg_sandwich:curv', 'curv must be ''lqa'' or ''ee''.');
+    end
     A = A + diag(w);
 end
 

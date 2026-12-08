@@ -4,7 +4,9 @@ function TableS6(mode)
 %
 %   The pilot data are independent of those of the simulation study: in each of cells 1-44 of
 %   PAPER_CELLS, 40 data sets from substreams 201-240 of the cell's random-number stream (the
-%   simulation study uses substreams 1-200).  SCED is fitted on the full 6 x 8 grid of
+%   simulation study uses substreams 1-200), generated from cause-specific hazards (design 'csh'
+%   of REPRO_SETUP; results in results/csh/pilot).  The rule chosen here is used unchanged for the
+%   data from the PSH model of Section 3.1.  SCED is fitted on the full 6 x 8 grid of
 %   PILOT_FULL_GRID (RUN_PILOT_CELL).  Criteria: the criterion of the original code (SCED_IC,
 %   eq. (9)) and the EBIC of eq. (10) with xi = 0 (the usual BIC), 0.5, 0.75 and 1 (SCED_EBIC).
 %   Candidate sets: the points (gamma, kappa) of the grid with kappa <= kmax and gamma <= gmax,
@@ -23,9 +25,9 @@ function TableS6(mode)
 %   Computation: RUN_PILOT_CELL in cells 1-44; about 10 minutes from scratch on one core.
 if nargin < 1, mode = ''; end
 addpath(genpath(fullfile(fileparts(mfilename('fullpath')), 'matlab')));
-o = repro_setup(mode);
+o = repro_setup(mode, 'csh');                          % the pilot data: cause-specific hazards
 run_units(o, 'pilot', 1:44);
-res_dir = o.res;
+res_dir = o.sim;
 out_dir = o.out;
 files = dir(fullfile(res_dir, 'pilot', '*_pilot.mat'));
 if isempty(files)

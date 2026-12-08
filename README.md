@@ -32,7 +32,9 @@ folder as the current folder,
 ```
 
 or from a shell, `matlab -batch Table1`. The file computes the results it needs that are not yet
-saved in `results/` and writes the table or figure to `output/`. Every simulation setting is saved
+saved in `results/` and writes the table or figure to `output/`. Simulation results are kept by
+design of the data: `results/psh` (data from the PSH model, Section 3) and `results/csh` (data from
+cause-specific hazards, Supplementary Section S3.7, and the pilot study). Every simulation setting is saved
 as soon as it is finished, so an interrupted run resumes where it stopped, and results used by
 several displays (for example, the simulations of Table 1 for Table 3 and Figure 6) are computed
 once. `Table1('check')` runs the same code on a miniature of the computation (2 replications in a
@@ -58,6 +60,12 @@ few settings, in `results/check/`), in a minute or two.
 | Table S8: GSE5479, sensitivity analyses | `TableS8.m` | main and three sensitivity analyses | 3 min | `tableS8_gse5479_sensitivity.tex/.csv` |
 | Table S9: GSE5479, path over κ | `TableS9.m` | main analysis | 1 min | `tableS9_gse5479_kappa_path.tex/.csv` |
 | Table S10: GSE5479, bootstrap | `TableS10.m` | 200 bootstrap resamples | 65 min | `tableS10_gse5479_bootstrap.tex/.csv`, `tableS10_gse5479_bootstrap_resamples.csv` |
+| Table S11: selection, Case A, data from cause-specific hazards | `TableS11.m` | SCED and the seven competing methods, 16 settings of Case A | 25 min | `tableS11_selection_caseA_csh.tex/.csv` |
+| Table S12: selection, Case B, data from cause-specific hazards | `TableS12.m` | the same, 16 settings of Case B | 25 min | `tableS12_selection_caseB_csh.tex/.csv` |
+| Table S13: estimation, Case A, data from cause-specific hazards | `TableS13.m` | SCED, 16 settings of Case A | 5 min | `tableS13_estimation_caseA_csh.tex/.csv` |
+| Table S14: SCED and the competing methods tuned by common criteria | `TableS14.m` | every method with a tuning parameter, tuned by (9), the BIC and the EBIC on its own path, 32 settings | 40 min | `tableS14_common_criteria.tex/.csv` |
+| Table S15: the constant in λ and the initial value | `TableS15.m` | SCED with λ = C log(n₀), C = 1/4, …, 4, and with the relaxed LASSO start, 16 settings | 25 min | `tableS15_lambda_init.tex/.csv` |
+| Table S16: three sandwich standard errors | `TableS16.m` | the SCED fits of Table 3 | 3 min | `tableS16_sandwich.tex/.csv` |
 
 Times are for one MATLAB process on a recent laptop when nothing is in `results/` yet; a
 computation shared with a display run before takes no time. Tables S1 and S5 describe the methods
@@ -73,7 +81,7 @@ bash run_all.sh status     # progress
 bash run_all.sh Table1     # one display file, in the foreground
 ```
 
-The full run takes about an hour with four MATLAB processes (the number of processes is chosen
+The full run takes one to two hours with four MATLAB processes (the number of processes is chosen
 from the cores and memory; `bash run_all.sh 4` uses four). It can be stopped
 (`bash run_all.sh stop`) and resumed. `bash run_all.sh displays` runs every display file in the
 foreground, from the results so far. In MATLAB, `repro_displays` does the same.
@@ -116,7 +124,8 @@ symbols of the reported probes (from their GenBank accessions on platform GPL406
 The criterion and the candidate set of (γ, κ), the same in every setting, were fixed in a pilot
 study on data independent of the reported results: in each of cells 1–44, 40 data sets from
 substreams 201–240 of the cell's random-number stream (the simulation study uses substreams
-1–200). SCED is fitted on the full 6 × 8 grid (γ: 6 log-spaced values from 5·10⁻⁴ to 0.02;
+1–200), generated from cause-specific hazards (the design of Table S11–S13, below). The rule is
+used unchanged for the data from the PSH model. SCED is fitted on the full 6 × 8 grid (γ: 6 log-spaced values from 5·10⁻⁴ to 0.02;
 κ ∈ {0.01, 0.02, 0.03, 0.05, 0.07, 0.10, 0.15, 0.20}); the criteria (the criterion of the original
 code, and EBIC with ξ = 0, 0.5, 0.75, 1) and the candidate sets {κ ≤ κmax, γ ≤ γmax},
 κmax ∈ {0.05, 0.07, 0.10, 0.20} and γmax the 3rd–6th value of the γ grid, are compared on the same
@@ -138,16 +147,23 @@ settings, Cases A and B, and the hardest settings (Case A, n = 300, 45% censorin
 
 ## Simulation design (Section 3.1 and Supplementary Section S2)
 
-Two event types; event times from the cause-specific hazards λₖ(t; Z) = exp(βₖᵀZ), k = 1, 2
-(λ₁₀ = λ₂₀ = 1), with β₂ = −β₁; Case A β₁ = (−0.5, 0.5, 0, 0, 0, −0.5, 0, …, 0)ᵀ, Case B
-β₁ = (−1, 1, 0, 0, 0, −1, 0, …, 0)ᵀ; Z ~ N(0, Σ) with Σᵢⱼ = ρ^|i−j|; censoring C ~ U(0, τ) with
-τ calibrated to censoring rates of 25% and 45%; 200 replications per setting. Main settings:
-n = 300, 500; p = 10, 40; ρ = 0.25, 0.5. Larger dimensions: n = 300 with p = 100, 200, 400 and
-n = 500 with p = 200, 400, 600, ρ = 0.25, 45% censoring (block-coordinate updates, blocks of 10).
-Because the data come from cause-specific hazards, the PSH model is misspecified and the
-Fine–Gray estimator converges to a pseudo-true coefficient vector, proportional to β₁ in this
-design (about 1.18 β₁ in Case A); MSE, bias and coverage are computed with respect to it
-(`matlab/sced/pseudo_true.m`). The active set is that of β₁.
+Two event types, generated from the PSH model as in Fine and Gray (1999, Section 5): the
+cumulative incidence of cause 1 is P(T ≤ t, cause 1 | Z) = 1 − [1 − p₀(1 − e⁻ᵗ)]^exp(β₁ᵀZ) with
+p₀ = 0.5, so that its subdistribution hazard is proportional with coefficient β₁, and given
+cause 2 the event time is exponential with rate exp(β₂ᵀZ), β₂ = −β₁; Case A
+β₁ = (−0.5, 0.5, 0, 0, 0, −0.5, 0, …, 0)ᵀ, Case B β₁ = (−1, 1, 0, 0, 0, −1, 0, …, 0)ᵀ;
+Z ~ N(0, Σ) with Σᵢⱼ = ρ^|i−j|; censoring C ~ U(0, τ) with τ calibrated to censoring rates of 25%
+and 45%; 200 replications per setting. Main settings: n = 300, 500; p = 10, 40; ρ = 0.25, 0.5.
+Larger dimensions: n = 300 with p = 100, 200, 400 and n = 500 with p = 200, 400, 600, ρ = 0.25, 45%
+censoring (block-coordinate updates, blocks of 10). MSE, bias and coverage are computed with
+respect to β₁ (`matlab/sced/gen_cr_data.m`, model `'psh'`).
+
+Supplementary Tables S11–S13 repeat Tables 1–3 with event times from the cause-specific hazards
+λₖ(t; Z) = exp(βₖᵀZ), k = 1, 2 (λ₁₀ = λ₂₀ = 1), with the same β₁, β₂ = −β₁ and the same
+settings (model `'csh'`). The PSH model is then misspecified and the Fine–Gray estimator converges
+to a pseudo-true coefficient vector, proportional to β₁ in this design (about 1.18 β₁ in Case A);
+MSE, bias and coverage are computed with respect to it (`matlab/sced/pseudo_true.m`). The active
+set is that of β₁.
 
 The settings are the cells of `matlab/simulation/paper_cells.m`. Replication r of cell c uses
 substream r of an `mrg32k3a` random stream with seed c, so every replication can be rerun on its
@@ -186,15 +202,17 @@ both and every display file in check mode.
 ## Layout
 
 ```
-Figure1.m ... TableS10.m   one file per table and figure of the paper (table above)
+Figure1.m ... TableS16.m   one file per table and figure of the paper (table above)
 run_all.sh                 runs them from a shell (check, full run in parallel, status, one display)
 matlab/sced/               Fine-Gray loss, SCED fit and tuning, initial values, data generation
 matlab/competitors/        LASSO, ALASSO, SCAD, MCP, SELO, MIC, GSELO
 matlab/simulation/         simulation settings (cells) and their runs: SCED, competing methods,
-                           paths, pilot study, GSELO threshold
+                           paths, pilot study, GSELO threshold, common criteria, the constant in
+                           lambda and the initial value, sandwich standard errors
 matlab/realdata/           Section 4 (GSE5479): data preparation, analyses, gene symbols
 matlab/displays/           functions shared by several displays (selection and estimation tables,
                            path figures, accuracy measures)
 matlab/repro/              folders and settings of the display files, computation units, checks
-results/, output/, data/   created by the code or by the user (not part of the repository)
+results/, output/, data/   created by the code or by the user (not part of the repository);
+                           simulation results in results/psh and results/csh
 ```

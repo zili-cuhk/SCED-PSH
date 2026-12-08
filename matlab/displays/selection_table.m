@@ -1,7 +1,8 @@
-function selection_table(C, cs, methods, res_dir, base)
+function selection_table(C, cs, methods, res_dir, base, ttl)
 %SELECTION_TABLE  Table 1 (cs = 'A') or Table 2 (cs = 'B'): Pcorr (%), MSE, FP, FN and Size of
 %   every method for n = 300, 500, (rho, p) = (0.25, 10), (0.25, 40), (0.5, 10), (0.5, 40) and
-%   censoring rates 25% and 45%.  Writes base.tex (needs \usepackage{booktabs}) and base.csv.
+%   censoring rates 25% and 45%.  Writes base.tex (needs \usepackage{booktabs}) and base.csv;
+%   ttl (optional) replaces the comment in the first line of base.tex.
 blocks = [0.25 10; 0.25 40; 0.5 10; 0.5 40];
 crs = [0.25 0.45];
 L = {sprintf('%% Table %d. Selection results for the PSH model in Case %s.', 1 + (cs == 'B'), cs), ...
@@ -10,6 +11,7 @@ L = {sprintf('%% Table %d. Selection results for the PSH model in Case %s.', 1 +
      '\cmidrule(lr){3-7}\cmidrule(lr){8-12}', ...
      '$(\rho, p)$ & Method & Pcorr & MSE & FP & FN & Size & Pcorr & MSE & FP & FN & Size \\', ...
      '\midrule'};
+if nargin >= 6 && ~isempty(ttl), L{1} = ['% ' ttl]; end
 T = cell(0, 14);
 for n = [300 500]
     L{end + 1} = sprintf('\\multicolumn{12}{l}{$n = %d$} \\\\', n); %#ok<AGROW>

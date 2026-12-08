@@ -14,7 +14,8 @@ function out = sced_sim(cfg)
 %   out.table_model : Pcorr, MSE = (b - b0)' Sigma (b - b0), FP, FN, Size (+ Monte Carlo s.e.);
 %                     one extra row per value in cfg.ebic_xi_alt (same fits, EBIC with that xi)
 %   out.table_coef  : BIAS, SE, ASE, CP (given selection), selection frequency, oracle columns
-%   For model = 'csh' every accuracy measure is computed against the pseudo-true PSH value.
+%   For model = 'csh' every accuracy measure is computed against the pseudo-true PSH value;
+%   for model = 'psh' (the default) it is the true coefficient vector.
 
 if nargin < 1, cfg = struct(); end
 cfg = fill_defaults(cfg, sced_default_cfg());
@@ -89,7 +90,9 @@ for r = 1:N
     Binit(:, r) = b0;
 
     fitopt.df_max = max(10, floor(F.n1 / 2));     % models larger than n1/2 are not considered
-    [best, tpath] = sced_tune(Z, F, b0, cfg.gamma_grid, cfg.kappa_grid, cfg.lambda, fitopt, cfg.ebic_xi);
+    if isempty(cfg.lambda), lam_r = log(max(F.n0, 2)); else, lam_r = cfg.lambda; end
+    lam_r = cfg.lambda_mult * lam_r;              % C * log(n0); C = 1 in the paper
+    [best, tpath] = sced_tune(Z, F, b0, cfg.gamma_grid, cfg.kappa_grid, lam_r, fitopt, cfg.ebic_xi);
     B(:, r) = best.beta;
     if cfg.keep_path
         for k = 1:numel(tpath)

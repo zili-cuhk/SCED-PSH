@@ -13,7 +13,7 @@ if nargin < 1, mode = ''; end
 addpath(genpath(fullfile(fileparts(mfilename('fullpath')), 'matlab')));
 o = repro_setup(mode);
 run_units(o, 'sced', paper_cell_ids('main'));
-C = load_cells(o.res);
+C = load_cells(o.sim);
 coefs = [1 2 6];
 blocks = [0.25 10; 0.25 40; 0.5 10; 0.5 40];
 ns = [300 500];

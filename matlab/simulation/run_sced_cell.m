@@ -1,9 +1,12 @@
-function out = run_sced_cell(id, out_dir, N)
+function out = run_sced_cell(id, out_dir, N, design)
 %RUN_SCED_CELL  SCED in one cell of the simulation design (PAPER_CELLS).
 %
 %   out = RUN_SCED_CELL(id)              200 replications, results saved in ./results
 %   out = RUN_SCED_CELL(id, out_dir)
 %   out = RUN_SCED_CELL(id, out_dir, N)  N replications (quick checks)
+%   out = RUN_SCED_CELL(id, out_dir, N, design)   data from the PSH model ('psh', the default,
+%                                        Section 3.1) or from cause-specific hazards ('csh',
+%                                        Supplementary Section S3.7); see GEN_CR_DATA
 %
 %   SCED as in Sections 2.3-2.4 of the paper: lambda = log(n0); (gamma, kappa) chosen on the
 %   candidate set of SCED_DEFAULT_CFG by the EBIC of eq. (10) with xi = 1 (both fixed by the pilot
@@ -11,8 +14,8 @@ function out = run_sced_cell(id, out_dir, N)
 %   available (p <= n1 and the Newton iteration converges), otherwise the relaxed LASSO
 %   (SCED_INIT); full-coordinate update for p = 10, 40,
 %   block-coordinate update (blocks of 10, at most 500 sweeps) for the larger dimensions.
-%   Standard errors: Fine-Gray sandwich on the selected set.  Accuracy measures use the
-%   pseudo-true PSH coefficients of the cause-specific design (PSEUDO_TRUE).
+%   Standard errors: Fine-Gray sandwich on the selected set.  Accuracy measures use the true
+%   coefficients (design 'psh') or the pseudo-true PSH coefficients (design 'csh', PSEUDO_TRUE).
 %   Cells 45-46 run RUN_PATHS_CELL (Figures 4 and 5).
 %
 %   Saved for cell id with tag T: T.mat (the whole output), T_model.csv, T_coef.csv and
@@ -21,17 +24,18 @@ function out = run_sced_cell(id, out_dir, N)
 
 if nargin < 2 || isempty(out_dir), out_dir = fullfile(pwd, 'results'); end
 if nargin < 3 || isempty(N), N = 200; end
+if nargin < 4 || isempty(design), design = 'psh'; end
 c = paper_cells(id);
 fprintf('cell %d: %s\n', id, c.tag);
 if strcmp(c.schedule, 'paths')               % same data as the matching cell of Table 1
     cells = paper_cells();
     j = find(arrayfun(@(d) strcmp(d.schedule, 'full') && d.case_ == c.case_ && d.n == c.n && ...
                       d.p == c.p && d.rho == c.rho && d.cr == c.cr, cells), 1);
-    out = run_paths_cell(c.n, c.p, c.rho, c.cr, c.signal, N, j, out_dir, c.tag);
+    out = run_paths_cell(c.n, c.p, c.rho, c.cr, c.signal, N, j, out_dir, c.tag, design);
     return;
 end
 cfg = struct('n', c.n, 'p', c.p, 'rho', c.rho, 'signal', c.signal, 'target_cr', c.cr, 'N', N, ...
-             'seed', id, 'schedule', c.schedule, 'init', 'auto', ...
+             'seed', id, 'model', design, 'schedule', c.schedule, 'init', 'auto', ...
              'ebic_xi_alt', [], 'save_results', true, 'out_dir', out_dir, 'tag', c.tag, ...
              'verbose', true, 'print_every', 10);
 if strcmp(c.schedule, 'block')
@@ -47,6 +51,6 @@ for f = {'Beta', 'truth', 'tau', 'act', 'beta_hat', 'se', 'beta_init', 'init_use
 end
 a.converged = double(a.converged);
 a.cell = id;  a.n = c.n;  a.p = c.p;  a.rho = c.rho;  a.target_cr = c.cr;  a.signal = c.signal;
-a.case_ = c.case_;  a.schedule = c.schedule;  a.model = 'csh';
+a.case_ = c.case_;  a.schedule = c.schedule;  a.model = design;
 save(fullfile(out_dir, [c.tag '_arrays.mat']), '-struct', 'a', '-v7');
 end

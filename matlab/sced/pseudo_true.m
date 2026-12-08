@@ -1,7 +1,8 @@
 function bstar = pseudo_true(beta1, beta2, model, p0, Sigma, tau, nbig, seed)
 %PSEUDO_TRUE  Large-sample limit of the Fine-Gray estimator under the given design.
-%   For model = 'psh' this is beta1.  For model = 'csh' (cause-specific hazards, the design of
-%   Section 3.1) the PSH model is misspecified and the Fine-Gray estimator converges to a
+%   For model = 'psh' (the design of Section 3.1) this is beta1.  For model = 'csh'
+%   (cause-specific hazards, Supplementary Section S3.7) the PSH model is misspecified and the
+%   Fine-Gray estimator converges to a
 %   pseudo-true value.  In the paper's design beta2 = -beta1 and Z is Gaussian, so both hazards
 %   depend on Z only through beta1'Z and the limit is proportional to beta1 (as for misspecified
 %   single-index models, Li and Duan, 1989; a fit with all covariates to 2e5 subjects gives the

@@ -1,4 +1,4 @@
-function res = run_competitors_cell(id, methods, N, out_dir, sced_dir)
+function res = run_competitors_cell(id, methods, N, out_dir, sced_dir, design)
 %RUN_COMPETITORS_CELL  Competing methods on the data sets of simulation cell ID of PAPER_CELLS.
 %
 %   res = RUN_COMPETITORS_CELL(id)                         all methods, 200 replications
@@ -8,10 +8,11 @@ function res = run_competitors_cell(id, methods, N, out_dir, sced_dir)
 %     out_dir  : folder for the results (default ./results)
 %     sced_dir : folder with SCED's <tag>_arrays.mat (RUN_SCED_CELL); if given, the censoring
 %                rates of the replications are compared with SCED's to confirm identical data
+%     design   : data from the PSH model ('psh', default) or cause-specific hazards ('csh')
 %
 %   The data are generated exactly as in SCED_SIM for that cell: random stream 'mrg32k3a' with
 %   seed = id, substream r for replication r, Z = randn(n, p) * chol(Sigma), then GEN_CR_DATA
-%   (cause-specific design of PAPER_CELLS) with the censoring limit from CALIBRATE_TAU (seed
+%   (design 'psh' or 'csh') with the censoring limit from CALIBRATE_TAU (seed
 %   id + 1e6).  Settings of Section 3.1 of the paper: SCAD a = 3.7, MCP gamma = 1.01, SELO
 %   tau = 0.01, MIC a = n0; lambda (GSELO: theta) by the criterion of the original code, SCED_IC.
 %   MIC's simulated annealing uses its own stream (seed id + 1e6, substream r), so it does not
@@ -30,6 +31,7 @@ if ischar(methods) || isstring(methods), methods = cellstr(methods); end
 if nargin < 3 || isempty(N), N = 200; end
 if nargin < 4 || isempty(out_dir), out_dir = fullfile(pwd, 'results'); end
 if nargin < 5, sced_dir = ''; end
+if nargin < 6 || isempty(design), design = 'psh'; end
 methods = lower(methods(:)');
 bad = setdiff(methods, all_methods);
 if ~isempty(bad), error('run_competitors_cell: unknown method(s): %s', strjoin(bad, ', ')); end
@@ -43,6 +45,7 @@ n = c.n;  p = c.p;
 if strcmp(c.signal, 'weak'), amp = 0.5; else, amp = 1.0; end
 Beta = amp * [-1; 1; 0; 0; 0; -1; zeros(p - 6, 1)];
 cfg = sced_default_cfg();
+cfg.model = design;
 Beta2 = cfg.beta2_sign * Beta;
 ix = 1:p;
 Sigma = c.rho .^ abs(ix - ix');
@@ -51,7 +54,7 @@ tau = calibrate_tau(Beta, Beta2, cfg.model, cfg.p0, Sigma, c.cr, 2e5, id + 1e6);
 truth = pseudo_true(Beta, Beta2, cfg.model, cfg.p0, Sigma, tau, 2e5, id + 2e6);
 act = find(Beta ~= 0);
 inact = setdiff((1:p)', act);
-fprintf('cell %d: %s, methods %s, N = %d\n', id, c.tag, strjoin(methods, ' '), N);
+fprintf('cell %d (%s): %s, methods %s, N = %d\n', id, design, c.tag, strjoin(methods, ' '), N);
 
 M = numel(methods);
 B = zeros(p, N, M);  Be = zeros(p, N, M);
@@ -149,7 +152,8 @@ for m = 1:M
     a = struct('method', upper(methods{m}), 'cell', id, 'tag', c.tag, 'n', n, 'p', p, 'rho', c.rho, ...
                'target_cr', c.cr, 'signal', c.signal, 'Beta', Beta, 'truth', truth, 'tau', tau, ...
                'beta_hat', Bm, 'beta_ebic', Be(:, :, m), 'lambda', lam(m, :), ...
-               'fit_time', ftime(m, :), 'censoring_rate', cr, 'data_check', data_check, 'N', N);
+               'fit_time', ftime(m, :), 'censoring_rate', cr, 'data_check', data_check, 'N', N, ...
+               'model', design);
     a.extra = extra(m, :);
     save(fullfile(out_dir, sprintf('%s_%s_arrays.mat', upper(methods{m}), c.tag)), '-struct', 'a', '-v7');
 end

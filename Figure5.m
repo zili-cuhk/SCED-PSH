@@ -11,5 +11,5 @@ if nargin < 1, mode = ''; end
 addpath(genpath(fullfile(fileparts(mfilename('fullpath')), 'matlab')));
 o = repro_setup(mode);
 run_units(o, 'sced', paper_cell_ids('paths'));
-paths_figure(o.res, 'kappa', fullfile(o.out, 'figure5_paths_kappa.pdf'));
+paths_figure(o.sim, 'kappa', fullfile(o.out, 'figure5_paths_kappa.pdf'));
 end

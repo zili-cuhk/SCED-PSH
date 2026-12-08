@@ -1,9 +1,14 @@
-function o = repro_setup(mode)
-%REPRO_SETUP  Folders and sizes used by the display files (Figure1.m, Table1.m, ..., TableS10.m).
+function o = repro_setup(mode, design)
+%REPRO_SETUP  Folders and sizes used by the display files (Figure1.m, Table1.m, ..., TableS13.m).
 %
 %   o = REPRO_SETUP()         the paper: results in <root>/results, displays in <root>/output;
 %                             200 replications per simulation setting, 40 pilot data sets per
 %                             setting (substreams 201-240), 200 bootstrap resamples
+%   o = REPRO_SETUP(mode, design)   design of the simulated data: 'psh' (the default: the PSH
+%                             model of Fine and Gray, Section 3.1 and Supplementary Section S2)
+%                             or 'csh' (cause-specific hazards: Supplementary Section S3.7 and
+%                             the pilot study of Section S3.4); the simulation results of a design
+%                             are kept in <results>/<design>
 %   o = REPRO_SETUP('check')  a miniature of the computations, to test the code (run_all.sh
 %                             check): 2 replications, 2 pilot data sets and 2 bootstrap resamples,
 %                             simulation cells 11, 12, 21, 37, 41 and 45 of PAPER_CELLS only, the
@@ -11,11 +16,16 @@ function o = repro_setup(mode)
 %                             <root>/results/check/results, displays in <root>/results/check/output
 %
 %   Fields: root, check, data (folder of the GSE5479 files, <root>/data/GSE5479), res, out,
-%   N (replications), subs (pilot substreams), B (bootstrap resamples), cells (cells computed in
+%   design, sim (folder of the simulation results of the design, <res>/<design>), N
+%   (replications), subs (pilot substreams), B (bootstrap resamples), cells (cells computed in
 %   check mode; [] = all), probes (number of GSE5479 probes in check mode; [] = all).
 if nargin < 1 || isempty(mode), mode = ''; end
+if nargin < 2 || isempty(design), design = 'psh'; end
 if ~(ischar(mode) || isstring(mode)) || ~any(strcmpi(mode, {'', 'check'}))
     error('repro_setup:mode', 'The argument must be omitted or ''check''.');
+end
+if ~(ischar(design) || isstring(design)) || ~any(strcmpi(design, {'psh', 'csh'}))
+    error('repro_setup:design', 'The design must be ''psh'' or ''csh''.');
 end
 root = fileparts(fileparts(fileparts(mfilename('fullpath'))));     % <root>/matlab/repro
 o = struct('root', root, 'check', strcmpi(mode, 'check'), 'data', fullfile(root, 'data', 'GSE5479'));
@@ -36,6 +46,9 @@ else
     o.cells = [];
     o.probes = [];
 end
+o.design = lower(char(design));
+o.sim = fullfile(o.res, o.design);
 if ~exist(o.res, 'dir'), mkdir(o.res); end
+if ~exist(o.sim, 'dir'), mkdir(o.sim); end
 if ~exist(o.out, 'dir'), mkdir(o.out); end
 end

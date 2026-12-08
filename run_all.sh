@@ -1,7 +1,7 @@
 #!/bin/bash
 # Reproduces the tables and figures of the paper (MATLAB R2021a or later; macOS or Linux).
 #
-# Every table and figure has its own MATLAB file in this folder (Figure1.m, ..., TableS10.m; see
+# Every table and figure has its own MATLAB file in this folder (Figure1.m, ..., TableS16.m; see
 # README.md).  Each computes the results it needs that are not yet saved in results/ and writes
 # the display to output/.  This script runs them from a shell:
 #
@@ -14,10 +14,12 @@
 #   bash run_all.sh stop         stop the MATLAB processes of the run (it resumes where it stopped)
 #   bash run_all.sh displays     every display file now, in the foreground (computations missing
 #                                in results/ are done first, in this one process)
-#   bash run_all.sh Table1       one display file (Figure1, ..., TableS10), in the foreground;
+#   bash run_all.sh Table1       one display file (Figure1, ..., TableS16), in the foreground;
 #                                bash run_all.sh Table1 check runs it in check mode
 #
 # Tables 4 and S8-S10 (Section 4) need the public GSE5479 files in data/GSE5479 (README.md).
+# Simulation results: results/psh (data from the PSH model, Section 3) and results/csh (data from
+# cause-specific hazards, Supplementary Section S3.7 and the pilot study).
 # State of the run: results/run/ (units.txt, logs/, progress.txt).
 
 args=()                       # zsh passes "# comment" on to the script: drop it
@@ -63,7 +65,7 @@ ntotal() { if [ -s "$units" ]; then wc -l < "$units" | tr -d ' '; else echo 0; f
 ndone() {
   k=0
   if [ -s "$units" ]; then
-    while read -r kind id; do [ -e "$done_dir/${kind}_$id" ] && k=$((k + 1)); done < "$units"
+    while read -r kind id design; do [ -e "$done_dir/${kind}_${id}${design:+_$design}" ] && k=$((k + 1)); done < "$units"
   fi
   echo "$k"
 }
@@ -119,20 +121,20 @@ post() {               # every display file after the last unit (log: results/ru
 worker() {
   w=$1
   find_matlab
-  while read -r kind id; do
-    u="${kind}_$id"
+  while read -r kind id design; do
+    u="${kind}_${id}${design:+_$design}"                # e.g. sced_13_psh, boot_4
     [ -e "$done_dir/$u" ] && continue
     mkdir "$locks/$u" 2>/dev/null || continue           # another worker has this unit
     threads=single                                     # simulations: one thread, as in the paper
     case "$kind" in gse|boot) threads=multi ;; esac
-    stamp "worker $w started $kind $id"
-    ml_run "$threads" "$logs/$u.log" "repro_unit('$kind', $id);"
+    stamp "worker $w started $kind $id $design"
+    ml_run "$threads" "$logs/$u.log" "repro_unit('$kind', $id, '$design');"
     st=$?
     if [ $st -eq 0 ]; then
       touch "$done_dir/$u"
-      stamp "worker $w finished $kind $id"
+      stamp "worker $w finished $kind $id $design"
     else
-      stamp "worker $w FAILED $kind $id (exit $st), see results/run/logs/$u.log"
+      stamp "worker $w FAILED $kind $id $design (exit $st), see results/run/logs/$u.log"
     fi
   done < "$units"
   stamp "worker $w: no units left"

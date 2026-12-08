@@ -1,12 +1,14 @@
-function estimation_table(C, large, base)
+function estimation_table(C, large, base, ttl)
 %ESTIMATION_TABLE  Table 3 (large = false: Case A, n = 300, 500, (rho, p), CR 25% and 45%) or
 %   Supplementary Table S2 (large = true: Cases A and B, rho = 0.25, 45% censoring, n = 300 with
 %   p = 100, 200, 400 and n = 500 with p = 200, 400, 600).  For beta_1, beta_2 and beta_6: BIAS,
 %   SE (empirical standard deviation), ASE (average Fine-Gray sandwich standard error, its SD in
 %   parentheses) and CP (coverage of the 95% Wald interval), over the replications in which the
-%   coefficient was selected; the target is the pseudo-true PSH coefficient of the design
-%   (PSEUDO_TRUE).  Writes base.tex and base.csv (the .csv adds the selection frequency and the
-%   all-replication BIAS and SE with an unselected coefficient counted as 0).
+%   coefficient was selected; the target is the PSH coefficient of the design (PSEUDO_TRUE: the
+%   true coefficient for data from the PSH model, the pseudo-true value for data from
+%   cause-specific hazards).  Writes base.tex and base.csv (the .csv adds the selection frequency
+%   and the all-replication BIAS and SE with an unselected coefficient counted as 0); ttl
+%   (optional) replaces the comment in the first line of base.tex.
 coefs = [1 2 6];
 hdr = {'\begin{tabular}{ll*{3}{rrrr}}', '\toprule', ...
        [' & & \multicolumn{4}{c}{$\hat\beta_1$} & \multicolumn{4}{c}{$\hat\beta_2$}' ...
@@ -58,6 +60,7 @@ else
     end
 end
 L = [L, {'\bottomrule', '\end{tabular}'}];
+if nargin >= 4 && ~isempty(ttl), L{1} = ['% ' ttl]; end
 write_lines([base '.tex'], L);
 write_csv([base '.csv'], {'case', 'n', 'rho', 'p', 'CR', 'coef', 'BIAS', 'SE', 'ASE', 'ASE_SD', ...
                           'CP', 'SelFreq', 'Target', 'BIAS_all', 'SE_all'}, T);

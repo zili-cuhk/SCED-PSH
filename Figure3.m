@@ -18,7 +18,7 @@ addpath(genpath(fullfile(fileparts(mfilename('fullpath')), 'matlab')));
 o = repro_setup(mode);
 run_units(o, 'sced', paper_cell_ids('large'));
 out_dir = o.out;
-C = load_cells(o.res);
+C = load_cells(o.sim);
 plist = {[100 200 400], [200 400 600]};
 nlist = [300 500];
 metrics = {'Pcorr', 'MSE', 'FP', 'FN', 'Size'};

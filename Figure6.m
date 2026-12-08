@@ -18,7 +18,7 @@ C0 = paper_cells();
 ids = [C0(strcmp({C0.schedule}, 'full') & [C0.case_] == 'A' & [C0.rho] == 0.25 & [C0.cr] == 0.25).id];
 run_units(o, 'sced', ids);
 run_units(o, 'comp', ids);
-res_dir = o.res;
+res_dir = o.sim;
 out_dir = o.out;
 R = 100;
 C = load_cells(res_dir);

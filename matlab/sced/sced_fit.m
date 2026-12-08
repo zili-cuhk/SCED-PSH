@@ -26,7 +26,7 @@ function [beta, info] = sced_fit(Z, F, beta0, lam, kap, th, opt)
 %               such fits are flagged info.dense = true and ignored by SCED_TUNE.
 %   opt.ups (0.5), opt.epsb (1e-8), opt.tmax (1e12)
 %   opt.stream  RandStream: blocks are visited in a random order in every sweep (as in the
-%               real-data analysis); [] (default): in the given order
+%               sensitivity analysis (c) of the real data); [] (default): in the given order
 %
 %   info.iter, info.converged, info.kkt (largest KKT violation), info.loss = l(beta_hat),
 %   info.dense.

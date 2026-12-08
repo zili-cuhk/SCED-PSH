@@ -13,5 +13,5 @@ o = repro_setup(mode);
 ids = paper_cell_ids('main', 'B');
 run_units(o, 'sced', ids);
 run_units(o, 'comp', ids);
-selection_table(load_cells(o.res), 'B', paper_methods(), o.res, fullfile(o.out, 'table2_selection_caseB'));
+selection_table(load_cells(o.sim), 'B', paper_methods(), o.sim, fullfile(o.out, 'table2_selection_caseB'));
 end

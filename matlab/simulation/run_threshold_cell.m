@@ -1,4 +1,4 @@
-function res = run_threshold_cell(id, out_dir, N, thr_list)
+function res = run_threshold_cell(id, out_dir, N, thr_list, design)
 %RUN_THRESHOLD_CELL  Threshold sensitivity of GSELO (Supplementary Table S7) in simulation cell ID
 %   of PAPER_CELLS (cells 13-44, Tables 1-2).
 %
@@ -11,8 +11,9 @@ function res = run_threshold_cell(id, out_dir, N, thr_list)
 %   threshold: its zeros come from the KKT screening of Algorithm 1, so it is not refitted.
 %
 %   res = RUN_THRESHOLD_CELL(id)                       200 replications, ./results/threshold
-%   res = RUN_THRESHOLD_CELL(id, out_dir, N, thr_list)
+%   res = RUN_THRESHOLD_CELL(id, out_dir, N, thr_list, design)
 %     thr_list default: 1e-5, 2e-5, ..., 9e-5, 1e-4, 2e-4, ..., 9e-4, 1e-3 (19 values)
+%     design   default 'psh' (data from the PSH model), or 'csh' (cause-specific hazards)
 %
 %   Saved: GSELO_THR_<tag>_arrays.mat with thr_list (1 x K), beta_thr (p x N x K), theta_thr
 %   (N x K), censoring_rate, fit_time, and the design (Beta, truth, act, tau, n, p, rho,
@@ -20,6 +21,7 @@ function res = run_threshold_cell(id, out_dir, N, thr_list)
 if nargin < 2 || isempty(out_dir), out_dir = fullfile(pwd, 'results', 'threshold'); end
 if nargin < 3 || isempty(N), N = 200; end
 if nargin < 4 || isempty(thr_list), thr_list = [(1:9) * 1e-5, (1:9) * 1e-4, 1e-3]; end
+if nargin < 5 || isempty(design), design = 'psh'; end
 if ~exist(out_dir, 'dir'), mkdir(out_dir); end
 
 c = paper_cells(id);
@@ -30,6 +32,7 @@ n = c.n;  p = c.p;
 if strcmp(c.signal, 'weak'), amp = 0.5; else, amp = 1.0; end
 Beta = amp * [-1; 1; 0; 0; 0; -1; zeros(p - 6, 1)];
 cfg = sced_default_cfg();
+cfg.model = design;
 Beta2 = cfg.beta2_sign * Beta;
 ix = 1:p;
 Sigma = c.rho .^ abs(ix - ix');
@@ -76,7 +79,7 @@ disp(T);
 a = struct('method', 'GSELO', 'cell', id, 'tag', c.tag, 'n', n, 'p', p, 'rho', c.rho, ...
            'target_cr', c.cr, 'signal', c.signal, 'Beta', Beta, 'truth', truth, 'act', act, ...
            'tau', tau, 'thr_list', tl, 'beta_thr', Bt, 'theta_thr', tht, 'censoring_rate', cr, ...
-           'fit_time', ftime, 'N', N);
+           'fit_time', ftime, 'N', N, 'model', design);
 save(fullfile(out_dir, sprintf('GSELO_THR_%s_arrays.mat', c.tag)), '-struct', 'a', '-v7');
 res = struct('tag', c.tag, 'cell', id, 'table', T, 'censoring_rate', cr);
 end

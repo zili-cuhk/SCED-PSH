@@ -7,7 +7,8 @@ function Table1(mode)
 %   Table1('check')   the same code on 2 replications of a few settings (results/check)
 %
 %   Computation: SCED (RUN_SCED_CELL) and the competing methods (RUN_COMPETITORS_CELL) in the 16
-%   settings of Case A (cells 13-16, 21-24, 29-32, 37-40 of PAPER_CELLS), each saved in results/
+%   settings of Case A (cells 13-16, 21-24, 29-32, 37-40 of PAPER_CELLS; data from the PSH
+%   model, Section 3.1), each saved in results/psh
 %   when finished and not recomputed; about 25 minutes from scratch on one core.
 if nargin < 1, mode = ''; end
 addpath(genpath(fullfile(fileparts(mfilename('fullpath')), 'matlab')));
@@ -15,5 +16,5 @@ o = repro_setup(mode);
 ids = paper_cell_ids('main', 'A');
 run_units(o, 'sced', ids);
 run_units(o, 'comp', ids);
-selection_table(load_cells(o.res), 'A', paper_methods(), o.res, fullfile(o.out, 'table1_selection_caseA'));
+selection_table(load_cells(o.sim), 'A', paper_methods(), o.sim, fullfile(o.out, 'table1_selection_caseA'));
 end

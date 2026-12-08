@@ -1,6 +1,6 @@
 function ok = repro_displays(mode)
 %REPRO_DISPLAYS  Runs every display file of the paper (REPRO_DISPLAY_NAMES: Figure1.m, ...,
-%   TableS10.m) in turn; a display that fails does not stop the others.
+%   TableS16.m) in turn; a display that fails does not stop the others.
 %
 %   ok = REPRO_DISPLAYS()         the paper (output/); computations missing in results/ are done
 %                                 first, in this MATLAB process

@@ -13,9 +13,10 @@ cfg.rho = 0.25;                    % AR(1) correlation of the covariates
 cfg.signal = 'weak';               % 'weak' = Case A (0.5), 'strong' = Case B (1.0); ignored if Beta given
 cfg.Beta = [];                     % p x 1 cause-1 coefficients (overrides signal)
 cfg.beta2_sign = -1;               % beta2 = beta2_sign * beta1 (manuscript: beta2 = -beta1)
-cfg.model = 'csh';                 % design of Section 3.1: cause-specific hazards exp(Z'beta1) and
-                                   % exp(Z'beta2), lambda10 = lambda20 = 1 ('psh': PSH design of
-                                   % Fine and Gray, 1999, Sec. 5, not used in the paper)
+cfg.model = 'psh';                 % design of Section 3.1: the PSH model of Fine and Gray (1999,
+                                   % Sec. 5) with coefficient beta1 ('csh': cause-specific hazards
+                                   % exp(Z'beta1) and exp(Z'beta2), lambda10 = lambda20 = 1, of
+                                   % Supplementary Section S3.7 and the pilot study; GEN_CR_DATA)
 cfg.p0 = 0.5;                      % P(cause 1 | Z = 0), used only by model = 'psh'
 cfg.target_cr = 0.25;              % censoring rate; tau is calibrated when cfg.tau is empty
 cfg.tau = [];
@@ -30,6 +31,8 @@ cfg.gamma_grid = logspace(log10(5e-4), log10(0.02), 6);
 cfg.gamma_grid = cfg.gamma_grid(1:4);          % 5.0e-4, 1.05e-3, 2.19e-3, 4.57e-3
 cfg.kappa_grid = [0.01 0.02 0.03 0.05 0.07];
 cfg.lambda = [];                   % [] -> log(n0), n0 = number of uncensored subjects
+cfg.lambda_mult = 1;               % lambda is multiplied by this constant C (1 in the paper;
+                                   % Supplementary Section S3.9 and RUN_LAM_CELL use C = 1/4, ..., 4)
 cfg.ebic_xi = 1;                   % EBIC of eq. (10) with xi = 1 (SCED_EBIC), used for all results
 cfg.ebic_xi_alt = [];              % extra xi values applied to the same grid fits (extra table rows)
 cfg.t0 = 1;                        % initial step parameter t of eq. (8); keep fixed (see SCED_FIT)

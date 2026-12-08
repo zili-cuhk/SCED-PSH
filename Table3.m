@@ -1,6 +1,6 @@
 function Table3(mode)
 %TABLE3  Table 3 of the paper: estimation of the active coefficients beta_1, beta_2 and beta_6
-%   by SCED in Case A (BIAS with respect to the pseudo-true value, SE, ASE (SD) and CP over the
+%   by SCED in Case A (BIAS with respect to the true value, SE, ASE (SD) and CP over the
 %   replications in which the coefficient was selected; n = 300, 500; four (rho, p); censoring
 %   rates 25% and 45%; 200 replications).
 %
@@ -13,5 +13,5 @@ if nargin < 1, mode = ''; end
 addpath(genpath(fullfile(fileparts(mfilename('fullpath')), 'matlab')));
 o = repro_setup(mode);
 run_units(o, 'sced', paper_cell_ids('main', 'A'));
-estimation_table(load_cells(o.res), false, fullfile(o.out, 'table3_estimation_caseA'));
+estimation_table(load_cells(o.sim), false, fullfile(o.out, 'table3_estimation_caseA'));
 end

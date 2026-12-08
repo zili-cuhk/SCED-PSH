@@ -27,7 +27,7 @@ o = repro_setup(mode);
 ids = paper_cell_ids('main');
 run_units(o, 'sced', ids);
 run_units(o, 'thr', ids);
-res_dir = o.res;
+res_dir = o.sim;
 out_dir = o.out;
 check = o.check;
 C = load_cells(res_dir);

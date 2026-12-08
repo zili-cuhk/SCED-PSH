@@ -13,5 +13,5 @@ if nargin < 1, mode = ''; end
 addpath(genpath(fullfile(fileparts(mfilename('fullpath')), 'matlab')));
 o = repro_setup(mode);
 run_units(o, 'sced', paper_cell_ids('paths'));
-paths_figure(o.res, 'gamma', fullfile(o.out, 'figure4_paths_gamma.pdf'));
+paths_figure(o.sim, 'gamma', fullfile(o.out, 'figure4_paths_gamma.pdf'));
 end

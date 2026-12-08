@@ -14,7 +14,7 @@ if nargin < 1, mode = ''; end
 addpath(genpath(fullfile(fileparts(mfilename('fullpath')), 'matlab')));
 o = repro_setup(mode);
 run_units(o, 'sced', paper_cell_ids('large'));
-C = load_cells(o.res);
+C = load_cells(o.sim);
 coefs = [1 2 6];
 plist = {[100 200 400], [200 400 600]};
 ns = [300 500];

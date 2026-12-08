@@ -1,9 +1,10 @@
-function out = run_paths_cell(n, p, rho, cr, signal, N, seed, out_dir, tag)
+function out = run_paths_cell(n, p, rho, cr, signal, N, seed, out_dir, tag, design)
 %RUN_PATHS_CELL  Coefficient paths over gamma and over kappa (Figures 4 and 5).
 %
 %   out = RUN_PATHS_CELL(n, p, rho, cr, signal, N, seed, out_dir, tag)
+%   out = RUN_PATHS_CELL(..., design)   design 'psh' (default) or 'csh' of GEN_CR_DATA
 %   Replication r generates its data exactly as SCED_SIM does with the same seed (substream r
-%   of an 'mrg32k3a' stream; the cause-specific design of PAPER_CELLS), takes the same initial
+%   of an 'mrg32k3a' stream; the design of PAPER_CELLS), takes the same initial
 %   value and selects (gamma, kappa) on the candidate set of SCED_DEFAULT_CFG by the EBIC of
 %   eq. (10) with xi = 1.
 %   SCED is then refitted from that initial value over gamma from 1e-4 to 0.01 (41 log-spaced
@@ -13,6 +14,7 @@ function out = run_paths_cell(n, p, rho, cr, signal, N, seed, out_dir, tag)
 %   Saved as <tag>_paths.mat in out_dir.
 
 cfg = sced_default_cfg();
+if nargin >= 10 && ~isempty(design), cfg.model = design; end
 switch lower(signal)
     case 'weak',   amp = 0.5;
     case 'strong', amp = 1.0;
@@ -58,7 +60,7 @@ end
 out = struct('n', n, 'p', p, 'rho', rho, 'target_cr', cr, 'signal', signal, 'Beta', Beta, ...
              'truth', truth, 'tau', tau, 'seed', seed, 'gamma_path', gamma_path, ...
              'kappa_path', kappa_path, 'path_gamma', Pg, 'path_kappa', Pk, 'gamma_hat', ghat, ...
-             'kappa_hat', khat, 'beta_selected', Bsel, 'censoring_rate', cens);
+             'kappa_hat', khat, 'beta_selected', Bsel, 'censoring_rate', cens, 'model', cfg.model);
 if ~exist(out_dir, 'dir'), mkdir(out_dir); end
 save(fullfile(out_dir, [tag '_paths.mat']), '-struct', 'out', '-v7');
 end

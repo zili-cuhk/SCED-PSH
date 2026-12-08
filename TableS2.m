@@ -12,5 +12,5 @@ if nargin < 1, mode = ''; end
 addpath(genpath(fullfile(fileparts(mfilename('fullpath')), 'matlab')));
 o = repro_setup(mode);
 run_units(o, 'sced', paper_cell_ids('large'));
-estimation_table(load_cells(o.res), true, fullfile(o.out, 'tableS2_estimation_large_p'));
+estimation_table(load_cells(o.sim), true, fullfile(o.out, 'tableS2_estimation_large_p'));
 end

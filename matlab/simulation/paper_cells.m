@@ -5,11 +5,14 @@ function cells = paper_cells(id)
 %   c = PAPER_CELLS(id)        cell id
 %   PAPER_CELLS('list')        prints the cells
 %
-%   Data (Section 3.1 and Supplementary Section S2): cause-specific hazards
-%   lambda_k(t; Z) = exp(beta_k' Z), k = 1, 2 (lambda10 = lambda20 = 1), beta2 = -beta1,
+%   Data (Section 3.1 and Supplementary Section S2): the PSH model of Fine and Gray (1999, Sec. 5),
+%   P(T <= t, cause 1 | Z) = 1 - [1 - p0 (1 - exp(-t))]^exp(beta1' Z) with p0 = 0.5 and, given
+%   cause 2, T exponential with rate exp(beta2' Z), beta2 = -beta1 (design 'psh' of GEN_CR_DATA);
 %   Case A beta1 = 0.5 * (-1, 1, 0, 0, 0, -1, 0, ..., 0)', Case B beta1 = (-1, 1, 0, 0, 0, -1, 0, ..., 0)',
 %   Z ~ N(0, Sigma) with Sigma_ij = rho^|i-j|, censoring C ~ U(0, tau) with tau calibrated to the
-%   censoring rate (CALIBRATE_TAU), 200 replications.
+%   censoring rate (CALIBRATE_TAU), 200 replications.  The same cells with data from the
+%   cause-specific hazards lambda_k(t; Z) = exp(beta_k' Z) (design 'csh') give Supplementary
+%   Tables S11-S13 (Section S3.7) and the pilot study (Table S6).
 %
 %   Cells 1-12  larger dimensions (Figure 3, Supplementary Table S2): n = 300 with p = 100, 200,
 %               400 and n = 500 with p = 200, 400, 600; rho = 0.25, 45% censoring; Cases A, B;
