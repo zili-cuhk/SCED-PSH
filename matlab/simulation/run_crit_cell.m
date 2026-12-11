@@ -1,11 +1,12 @@
 function res = run_crit_cell(id, out_dir, N, main_dir)
 %RUN_CRIT_CELL  SCED and the competing methods with a tuning parameter, each tuned on its own
-%   path by three common criteria (Supplementary Section S3.8, Table S14), in cell id of
+%   path by three common criteria (Supplementary Section S3.8, Table S12), in cell id of
 %   PAPER_CELLS (cells 13-44, data from the PSH model: the same data sets, initial values and
 %   paths as RUN_SCED_CELL and RUN_COMPETITORS_CELL).
 %
 %   res = RUN_CRIT_CELL(id)                          200 replications, results in ./results/psh/crit
-%   res = RUN_CRIT_CELL(id, out_dir, N, main_dir)    main_dir: folder with the results of Tables 1-2
+%   res = RUN_CRIT_CELL(id, out_dir, N, main_dir)    main_dir: folder with the runs with the own
+%                                                    rules (SCED: default rule; others: Tables 1-2)
 %                                                    (<tag>_arrays.mat, <METHOD>_<tag>_arrays.mat),
 %                                                    used to check that each method's own rule
 %                                                    reproduces them ('' = no check)
@@ -22,7 +23,8 @@ function res = run_crit_cell(id, out_dir, N, main_dir)
 %   Saved: out_dir/<tag>_crit.mat with methods (1 x 7 cellstr), crit (1 x 3 cellstr),
 %   beta (p x N x 7 x 3), the design (Beta, truth, act, tau, n, p, rho, target_cr, signal, case_,
 %   cell, tag, model), censoring_rate and check_main (7 x 1: the largest absolute difference
-%   between the estimates of each method's own rule and those of Tables 1-2; NaN = not checked).
+%   between the estimates of each method's own rule and those of its run with that rule (SCED:
+%   the default rule, RUN_SCED_CELL; the others: Tables 1-2); NaN = not checked).
 if nargin < 2 || isempty(out_dir), out_dir = fullfile(pwd, 'results', 'psh', 'crit'); end
 if nargin < 3 || isempty(N), N = 200; end
 if nargin < 4, main_dir = ''; end
@@ -124,7 +126,7 @@ for r = 1:N
     end
 end
 
-% each method's own rule against Tables 1-2
+% each method's own rule against its run with that rule (SCED: default rule; others: Tables 1-2)
 own = [3, 1, 1, 1, 1, 1, 1];                    % SCED: EBIC; the others: eq. (9)
 check_main = nan(M, 1);
 if ~isempty(main_dir)
@@ -142,7 +144,7 @@ if ~isempty(main_dir)
     end
     lab = cellfun(@(a, b) sprintf('%s %.3g', a, b), methods, num2cell(check_main'), ...
                   'UniformOutput', false);
-    fprintf('own rule vs Tables 1-2, largest difference: %s\n', strjoin(lab, ', '));
+    fprintf('own rule vs the run with the own rule, largest difference: %s\n', strjoin(lab, ', '));
 end
 
 res = struct('methods', {methods}, 'crit', {crit}, 'beta', Bc, 'Beta', Beta, 'truth', truth, ...

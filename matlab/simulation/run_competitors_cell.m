@@ -13,14 +13,16 @@ function res = run_competitors_cell(id, methods, N, out_dir, sced_dir, design)
 %   The data are generated exactly as in SCED_SIM for that cell: random stream 'mrg32k3a' with
 %   seed = id, substream r for replication r, Z = randn(n, p) * chol(Sigma), then GEN_CR_DATA
 %   (design 'psh' or 'csh') with the censoring limit from CALIBRATE_TAU (seed
-%   id + 1e6).  Settings of Section 3.1 of the paper: SCAD a = 3.7, MCP gamma = 1.01, SELO
-%   tau = 0.01, MIC a = n0; lambda (GSELO: theta) by the criterion of the original code, SCED_IC.
+%   id + 1e6).  Settings of Section 3.1 of the paper: SCAD a = 3.7, MCP gamma = 2.7, SELO
+%   tau = 0.01, MIC a = n0; lambda (GSELO: theta) by the criterion (9), SCED_IC.
 %   MIC's simulated annealing uses its own stream (seed id + 1e6, substream r), so it does not
 %   disturb the data.
 %   ALASSO starts from the PSH MPLE when p < n1 (and the MPLE is finite), otherwise from the
 %   LASSO estimate (Huang, Ma and Zhang, 2008); its fitting time includes the initial estimate.
-%   GSELO (CMP_GSELO) starts from the initial value of SCED (SCED_INIT: the unpenalized PSH
-%   estimate when it is available, otherwise the relaxed LASSO); its time also includes it.
+%   LASSO, SCAD, MCP and SELO are fitted along the same lambda path by the same coordinate descent
+%   (CMP_FIT); GSELO by the authors' code (CMP_GSELO) from SCED's initial value (SCED_INIT), and
+%   its time includes it, except in the larger-dimensional cells (1-12), where GSELO is fitted by
+%   the same coordinate descent (CMP_FIT, theta = 2 log(2) / 0.01^2).
 %
 %   Saved for every method M: <M>_<tag>_arrays.mat with beta_hat (p x N, BIC; MIC: its own rule),
 %   beta_ebic (p x N, EBIC xi = 0.5 on the same path), lambda (GSELO: theta), fit_time,
@@ -93,16 +95,22 @@ for r = 1:N
                 o = cmp_fit(Z, F, 'alasso', b0);
                 extra{m, r} = struct('k', o.k, 'k_ebic', o.k_ebic, 'path_len', numel(o.path.lambda), ...
                                      'iter', sum(o.path.iter), 'init', init);
+            case 'gselo'
+                if strcmp(c.schedule, 'block')          % larger dimensions: coordinate descent
+                    o = cmp_fit(Z, F, 'gselo');
+                    extra{m, r} = struct('k', o.k, 'k_ebic', o.k_ebic, ...
+                                         'path_len', numel(o.path.lambda), 'iter', sum(o.path.iter));
+                else                                    % the authors' code
+                    [b0, used] = sced_init(Z, F, 'auto', cfg.init_ratio);
+                    o = cmp_gselo(Z, F, b0);
+                    extra{m, r} = struct('k', o.k, 'k_ebic', o.k_ebic, 'iter', sum(o.path.iter), ...
+                                         'all_converged', all(o.path.converged), 'init_used', used);
+                end
             case 'mic'
                 sann.Substream = r;
                 o = cmp_mic(Z, F, sann);
                 extra{m, r} = struct('obj', o.obj, 'obj_start', o.obj_start, 'iter', o.iter, ...
                                      'start', o.start);
-            case 'gselo'
-                [b0, used] = sced_init(Z, F, 'auto', cfg.init_ratio);
-                o = cmp_gselo(Z, F, b0);
-                extra{m, r} = struct('k', o.k, 'k_ebic', o.k_ebic, 'iter', sum(o.path.iter), ...
-                                     'all_converged', all(o.path.converged), 'init_used', used);
         end
         ftime(m, r) = toc(t);
         B(:, r, m) = o.beta;

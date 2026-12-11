@@ -12,7 +12,7 @@ function cells = paper_cells(id)
 %   Z ~ N(0, Sigma) with Sigma_ij = rho^|i-j|, censoring C ~ U(0, tau) with tau calibrated to the
 %   censoring rate (CALIBRATE_TAU), 200 replications.  The same cells with data from the
 %   cause-specific hazards lambda_k(t; Z) = exp(beta_k' Z) (design 'csh') give Supplementary
-%   Tables S11-S13 (Section S3.7) and the pilot study (Table S6).
+%   Table S11 (Section S3.7) and the pilot study (Table S6).
 %
 %   Cells 1-12  larger dimensions (Figure 3, Supplementary Table S2): n = 300 with p = 100, 200,
 %               400 and n = 500 with p = 200, 400, 600; rho = 0.25, 45% censoring; Cases A, B;

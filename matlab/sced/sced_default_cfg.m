@@ -23,7 +23,7 @@ cfg.tau = [];
 % SCED
 cfg.schedule = 'full';             % 'full' (all coordinates) or 'block' (block-coordinate descent)
 cfg.block_size = 10;
-% criterion and candidate set of (gamma, kappa), the same in every setting, fixed by the pilot
+% default rule: criterion and candidate set of (gamma, kappa) fixed by the pilot
 % study (Supplementary Section S3.4; RUN_PILOT_CELL, TableS6.m, output/tableS6_pilot_grid.csv):
 % EBIC with xi = 1 (cfg.ebic_xi below) and the points of the full grid PILOT_FULL_GRID with
 % gamma <= 0.0046 and kappa <= 0.07, 4 x 5 = 20 points
@@ -33,7 +33,7 @@ cfg.kappa_grid = [0.01 0.02 0.03 0.05 0.07];
 cfg.lambda = [];                   % [] -> log(n0), n0 = number of uncensored subjects
 cfg.lambda_mult = 1;               % lambda is multiplied by this constant C (1 in the paper;
                                    % Supplementary Section S3.9 and RUN_LAM_CELL use C = 1/4, ..., 4)
-cfg.ebic_xi = 1;                   % EBIC of eq. (10) with xi = 1 (SCED_EBIC), used for all results
+cfg.ebic_xi = 1;                   % EBIC of eq. (10) with xi = 1 (SCED_EBIC), the default rule
 cfg.ebic_xi_alt = [];              % extra xi values applied to the same grid fits (extra table rows)
 cfg.t0 = 1;                        % initial step parameter t of eq. (8); keep fixed (see SCED_FIT)
 cfg.tol = 1e-5;

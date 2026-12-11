@@ -11,14 +11,15 @@ function Figure3(mode)
 %   Figure3            writes output/figure3_large_p.pdf and .csv
 %   Figure3('check')   the same code on 2 replications, n = 300 and p = 100 only (results/check)
 %
-%   Computation: SCED in cells 1-12 of PAPER_CELLS (block-coordinate update), shared with
-%   Tables S2 and S4; about 40 minutes from scratch on one core.
+%   Computation: SCED with the tuning rule of each setting (RUN_MAIN_CELL, block-coordinate
+%   update) in cells 1-12 of PAPER_CELLS, shared with Tables S2, S4 and S16; about two hours from
+%   scratch on one core (the pre-test data included).
 if nargin < 1, mode = ''; end
 addpath(genpath(fullfile(fileparts(mfilename('fullpath')), 'matlab')));
 o = repro_setup(mode);
-run_units(o, 'sced', paper_cell_ids('large'));
+run_units(o, 'main', paper_cell_ids('large'));
 out_dir = o.out;
-C = load_cells(o.sim);
+C = load_cells(o.main);
 plist = {[100 200 400], [200 400 600]};
 nlist = [300 500];
 metrics = {'Pcorr', 'MSE', 'FP', 'FN', 'Size'};

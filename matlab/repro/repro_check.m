@@ -4,8 +4,8 @@ function ok = repro_check()
 %       against reference values of an independent implementation, and internal consistency
 %       checks;
 %   (3) every display file in check mode (REPRO_SETUP('check')): 2 replications in cells 11, 12,
-%       21, 37, 41 and 45, the pilot study on 2 data sets, GSELO's threshold study (Table S7: the
-%       column for the threshold 1e-4 must equal GSELO of Tables 1-2), and the GSE5479 analyses on
+%       21, 37, 38, 41, 42 and 45, the pilot study on 2 data sets, the threshold study of GSELO in its
+%       authors' code (Table S7), and the GSE5479 analyses on
 %       200 probes with 2 bootstrap resamples (skipped when the data are not in data/GSE5479);
 %       every display must write its files.
 %   The miniature results are recomputed every time (results/check/results); on success the

@@ -1,5 +1,5 @@
 function ic = sced_ic(loss, df, n, p, xi)
-%SCED_IC  The criterion of the original code, used for the tuning parameters of the competing
+%SCED_IC  The criterion (9) of the paper, used for the tuning parameters of the competing
 %   methods (SCED itself uses the EBIC of SCED_EBIC):
 %
 %       IC = -l_n(beta_hat)/n + df*log(n)/n,

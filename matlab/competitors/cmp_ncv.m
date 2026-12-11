@@ -11,7 +11,8 @@ function [beta, it] = cmp_ncv(Z, F, type, gam, lam, beta, wt, eps_rel, max_iter,
 %   and the support is unchanged (crrp's rule, default eps = 0.001); then the inactive coordinates
 %   are checked and violators enter the active set.
 %   type: 'lasso' | 'alasso' (lam*wt_j, wt_j = Inf keeps beta_j = 0) | 'scad' (a = gam) |
-%         'mcp' (gamma = gam) | 'selo' (tau; global univariate minimizer, CMP_SELO_THRESH).
+%         'mcp' (gamma = gam) | 'selo' (tau; global univariate minimizer, CMP_SELO_THRESH) |
+%         'gselo' (theta = gam; global univariate minimizer, CMP_GSELO_THRESH; weights wt = 1).
 [~, p] = size(Z);
 if nargin < 8 || isempty(eps_rel), eps_rel = 1e-3; end
 if nargin < 9 || isempty(max_iter), max_iter = 1000; end
@@ -19,6 +20,11 @@ if nargin < 10 || isempty(tau), tau = 0.01; end
 excl = ~isfinite(wt);
 lj = lam * wt;
 lj(excl) = Inf;
+Cg = [];
+if strcmp(type, 'gselo')
+    if any(wt ~= 1), error('cmp_ncv: GSELO is fitted with unit weights.'); end
+    [~, Cg] = cmp_gselo_thresh(0, lam, gam);      % constants of (lam, theta), once per lambda
+end
 active = beta ~= 0;
 it = 0;
 while it < max_iter
@@ -33,7 +39,7 @@ while it < max_iter
             v = h' * (zj .^ 2);
             if v <= 0, continue; end
             u = (h .* zj)' * r + v * beta(j);
-            bj = thresh(u, lj(j), type, gam, v, tau);
+            bj = thresh(u, lj(j), type, gam, v, tau, Cg);
             d = bj - beta(j);
             if d ~= 0
                 r = r - d * zj;
@@ -51,6 +57,8 @@ while it < max_iter
         uu = Z(:, inact)' * (h .* r);
         if strcmp(type, 'selo')
             viol(inact) = cmp_selo_thresh(uu, lj(inact), tau) ~= 0;
+        elseif strcmp(type, 'gselo')
+            viol(inact) = cmp_gselo_thresh(uu, lam, gam, Cg) ~= 0;
         else
             viol(inact) = abs(uu) > lj(inact);
         end
@@ -61,10 +69,14 @@ end
 end
 
 
-function b = thresh(u, l1, type, gam, v, tau)
+function b = thresh(u, l1, type, gam, v, tau, Cg)
 % ncvreg's univariate updates (alpha = 1), divided by v.
 if strcmp(type, 'selo')
     b = cmp_selo_thresh(u, l1, tau) / v;
+    return
+end
+if strcmp(type, 'gselo')
+    b = cmp_gselo_thresh(u, l1, gam, Cg) / v;
     return
 end
 s = sign(u);

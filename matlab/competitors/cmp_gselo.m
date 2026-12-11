@@ -1,6 +1,8 @@
 function out = cmp_gselo(Z, F, b0, opt)
 %CMP_GSELO  GSELO (Liu and Wang, 2024, Statistics in Medicine 43: 1509-1526) for the PSH model,
-%   as in the authors' MATLAB code (gselo_lqa), with the Fine-Gray pseudo-likelihood of FG_CORE:
+%   as in the authors' MATLAB code (gselo_lqa), with the Fine-Gray pseudo-likelihood of FG_CORE;
+%   GSELO of every table except Table S16 (RUN_COMPETITORS_CELL, RUN_CRIT_CELL, CMP_RULE_FIT,
+%   RUN_THRESHOLD_CELL):
 %     loss L(b) = -l_n(b)/n (= l(b)/2), penalty lam0 * sum_j {1 - exp(-theta b_j^2)},
 %     lam0 = log(n0), n0 = number of uncensored subjects;
 %     theta on the authors' grid 135, 134.8, ..., 90 (decreasing); the fit for each theta starts
@@ -8,9 +10,8 @@ function out = cmp_gselo(Z, F, b0, opt)
 %     LQA iteration with the fixed step 1/tk, tk = 4:
 %         bt = b - grad L(b) / tk,   b <- bt ./ (1 + 2 lam0 theta exp(-theta b.^2) / tk),
 %     until ||b_new - b||^2 <= r ||b||^2 (r = 1e-5) or 1000 iterations;
-%     coefficients with |b| < 1e-4 are set to zero (the other competing methods use 1e-5; the
-%     local quadratic approximation leaves noise coefficients near 1e-5) (selected model =
-%     nonzero coefficients);
+%     coefficients with |b| < 2e-4 are set to zero, as in the authors' code (the local quadratic
+%     approximation leaves noise coefficients near 1e-5) (selected model = nonzero coefficients);
 %     theta by the criterion used for every competing method, IC = -l_n/n + df log(n)/n
 %     (SCED_IC; the same as L + df log(n)/n of the authors' code); for ties the last theta on
 %     the grid, as with the '<=' comparison of the authors' code.
@@ -30,7 +31,7 @@ function out = cmp_gselo(Z, F, b0, opt)
 %   With thr_list: out.thr_list (1 x K), out.beta_thr (p x K), out.lambda_thr, out.k_thr (1 x K),
 %   out.path.ic_thr (K x nt, the criterion along the path for each threshold).
 if nargin < 4, opt = struct(); end
-d = struct('theta', (1350:-2:900) / 10, 'tk', 4, 'r', 1e-5, 'maxit', 1000, 'thr', 1e-4, 'xi', 0.5, ...
+d = struct('theta', (1350:-2:900) / 10, 'tk', 4, 'r', 1e-5, 'maxit', 1000, 'thr', 2e-4, 'xi', 0.5, ...
            'thr_list', []);
 fn = fieldnames(d);
 for i = 1:numel(fn)

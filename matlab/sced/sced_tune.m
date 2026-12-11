@@ -2,7 +2,7 @@ function [best, path] = sced_tune(Z, F, beta_init, gamma_grid, kappa_grid, lam, 
 %SCED_TUNE  SCED on a (kappa, gamma) grid, every fit started from the same beta_init;
 %   the pair minimizing the extended BIC of eq. (10) (SCED_EBIC, halved),
 %       EBIC_xi / 2 = -l_n(beta_hat)/n + df*(log(n) + 2*xi*log(p))/(2n),
-%   is selected (xi = 1 for every result of the paper; xi = 0 is the usual BIC).
+%   is selected (xi = 1: SCED's default rule; xi = 0 is the usual BIC).
 %
 %   [best, path] = SCED_TUNE(Z, F, beta_init, gamma_grid, kappa_grid)
 %   [best, path] = SCED_TUNE(Z, F, beta_init, gamma_grid, kappa_grid, lam, opt, ebic_xi)

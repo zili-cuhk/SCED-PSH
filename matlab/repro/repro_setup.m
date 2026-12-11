@@ -1,5 +1,5 @@
 function o = repro_setup(mode, design)
-%REPRO_SETUP  Folders and sizes used by the display files (Figure1.m, Table1.m, ..., TableS13.m).
+%REPRO_SETUP  Folders and sizes used by the display files (Figure1.m, Table1.m, ..., TableS16.m).
 %
 %   o = REPRO_SETUP()         the paper: results in <root>/results, displays in <root>/output;
 %                             200 replications per simulation setting, 40 pilot data sets per
@@ -11,9 +11,13 @@ function o = repro_setup(mode, design)
 %                             are kept in <results>/<design>
 %   o = REPRO_SETUP('check')  a miniature of the computations, to test the code (run_all.sh
 %                             check): 2 replications, 2 pilot data sets and 2 bootstrap resamples,
-%                             simulation cells 11, 12, 21, 37, 41 and 45 of PAPER_CELLS only, the
+%                             simulation cells 11, 12, 21, 37, 38, 41, 42 and 45 of PAPER_CELLS only, the
 %                             first 200 probes of the GSE5479 data; results in
 %                             <root>/results/check/results, displays in <root>/results/check/output
+%
+%   SCED's tuning rule in the simulations is an option, the environment variable SCED_RULE:
+%   'tuned' (the default: the rule chosen for each setting on its pre-test data, as in the paper)
+%   or 'default' (kappa <= 0.07, EBIC with xi = 1; displays in <root>/output/default_rule).
 %
 %   Fields: root, check, data (folder of the GSE5479 files, <root>/data/GSE5479), res, out,
 %   design, sim (folder of the simulation results of the design, <res>/<design>), N
@@ -27,6 +31,11 @@ end
 if ~(ischar(design) || isstring(design)) || ~any(strcmpi(design, {'psh', 'csh'}))
     error('repro_setup:design', 'The design must be ''psh'' or ''csh''.');
 end
+rule = lower(strtrim(getenv('SCED_RULE')));
+if isempty(rule), rule = 'tuned'; end
+if ~any(strcmp(rule, {'tuned', 'default'}))
+    error('repro_setup:rule', 'SCED_RULE must be ''tuned'' or ''default''.');
+end
 root = fileparts(fileparts(fileparts(mfilename('fullpath'))));     % <root>/matlab/repro
 o = struct('root', root, 'check', strcmpi(mode, 'check'), 'data', fullfile(root, 'data', 'GSE5479'));
 if o.check
@@ -35,7 +44,7 @@ if o.check
     o.N = 2;
     o.subs = 201:202;
     o.B = 2;
-    o.cells = [11 12 21 37 41 45];
+    o.cells = [11 12 21 37 38 41 42 45];
     o.probes = 200;
 else
     o.res = fullfile(root, 'results');
@@ -48,6 +57,15 @@ else
 end
 o.design = lower(char(design));
 o.sim = fullfile(o.res, o.design);
+o.rule = rule;                       % SCED's fits in the simulations: o.main; sandwich: o.se
+if strcmp(rule, 'tuned')
+    o.main = fullfile(o.sim, 'main');
+    o.se = fullfile(o.sim, 'se');
+else
+    o.main = o.sim;
+    o.se = fullfile(o.sim, 'se_default');
+    o.out = fullfile(o.out, 'default_rule');
+end
 if ~exist(o.res, 'dir'), mkdir(o.res); end
 if ~exist(o.sim, 'dir'), mkdir(o.sim); end
 if ~exist(o.out, 'dir'), mkdir(o.out); end

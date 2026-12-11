@@ -1,92 +1,102 @@
 function TableS14(mode)
-%TABLES14  Supplementary Table S14: SCED and the competing methods with a tuning parameter, each
-%   tuned on its own path by three common criteria (Supplementary Section S3.8), on the data sets
-%   of Tables 1-2 (cells 13-44 of PAPER_CELLS, data from the PSH model, 200 replications):
-%     (9)   the criterion used for the competing methods in Tables 1-2, -l_n/n + df log(n)/n
-%     BIC   -l_n/n + df log(n)/(2n)                       (eq. 10 with xi = 0, halved)
-%     EBIC  -l_n/n + df {log(n) + 2 log(p)}/(2n)          (eq. 10 with xi = 1, halved: SCED's rule)
-%   df = number of nonzero coefficients.  MIC has no tuning parameter and is left out.  Each
-%   method's own rule (EBIC for SCED, (9) for the others) reproduces its results in Tables 1-2;
-%   this is checked when those results are in results/.
+%TABLES14  Supplementary Table S14: three sandwich standard errors for the active coefficients
+%   beta_1, beta_2 and beta_6 in Case A (Supplementary Section S3.10), on the SCED fits of Table 3,
+%   with the rule chosen for each setting (RUN_MAIN_CELL; cells 13-16, 21-24, 29-32, 37-40 of
+%   PAPER_CELLS, data from the PSH model, 200 replications):
+%     LQA    the curvature of the local quadratic approximation (the standard errors of Table 3)
+%     EE     the Jacobian of the penalized estimating equation
+%     Refit  an unpenalized PSH refit on the selected set and its Fine-Gray sandwich
+%   all with the IPCW correction (RUN_SE_CELL).  For each coefficient, over the replications in
+%   which it was selected: SD (empirical standard deviation of the SCED estimates, or of the
+%   refitted estimates for Refit), ASE (average standard error), ASE/SD and CP (coverage of the
+%   95% Wald interval for the true coefficient).  The table averages over (rho, p) and the three
+%   coefficients for each n and censoring rate; CP range = smallest and largest coverage.
 %
-%   TableS14            writes output/tableS14_common_criteria.tex and .csv (every setting)
+%   TableS14            writes output/tableS14_sandwich.tex and .csv (every setting and coefficient)
 %   TableS14('check')   the same code on 2 replications of a few settings (results/check)
 %
-%   Computation: RUN_CRIT_CELL in the 32 settings of Tables 1-2; about 40 minutes on one core.
+%   Computation: RUN_SE_CELL in the 16 settings of Case A (and RUN_MAIN_CELL if missing); a few
+%   minutes on one core.
 if nargin < 1, mode = ''; end
 addpath(genpath(fullfile(fileparts(mfilename('fullpath')), 'matlab')));
 o = repro_setup(mode);
-ids = paper_cell_ids('main');
-run_units(o, 'crit', ids);
-cdir = fullfile(o.sim, 'crit');
-d = dir(fullfile(cdir, 'cell*_crit.mat'));
+ids = paper_cell_ids('main', 'A');
+run_units(o, 'main', ids);
+run_units(o, 'se', ids);
+sdir = o.se;
+d = dir(fullfile(sdir, 'cell*_se.mat'));
 if isempty(d)
-    error('TableS14:noFiles', 'no results (cell*_crit.mat) in %s', cdir);
+    error('TableS14:noFiles', 'no results (cell*_se.mat) in %s', sdir);
 end
-R = cell(numel(d), 1);
-for k = 1:numel(d)
-    R{k} = load(fullfile(d(k).folder, d(k).name));
-end
-methods = R{1}.methods;
-crit = R{1}.crit;
-M = numel(methods);
-lab = {'(9)', 'BIC', 'EBIC'};
-own = [3, ones(1, M - 1)];
-
-% every setting
-nc = numel(R);
-PC = nan(nc, M, 3);  FP = PC;  FN = PC;  MSE = PC;
-cs = repmat(' ', nc, 1);  pp = zeros(nc, 1);
+types = {'LQA', 'EE', 'Refit'};
+coefs = [1 2 6];
 T = cell(0, 13);
-worst = 0;
-for k = 1:nc
-    a = R{k};
-    cs(k) = a.case_;  pp(k) = a.p;
-    if any(~isnan(a.check_main)), worst = max(worst, max(a.check_main(~isnan(a.check_main)))); end
-    for m = 1:M
+G = zeros(0, 3);                       % n, censoring rate, type of each row of X
+X = zeros(0, 4);                       % SD, ASE, ASE/SD, CP
+worst = 0;  nbad = 0;  nsel = 0;
+for k = 1:numel(d)
+    a = load(fullfile(d(k).folder, d(k).name));
+    worst = max([worst, a.check_se, a.check_cr]);
+    for j = coefs
+        t0 = a.truth(j);
+        sel = a.beta_hat(j, :) ~= 0;
+        nsel = nsel + sum(sel);
+        nbad = nbad + sum(sel & isnan(a.se_ee(j, :)));
         for q = 1:3
-            s = sel_metrics(a.beta(:, :, m, q), a.truth, a.act, a.rho);
-            PC(k, m, q) = s.Pcorr;  FP(k, m, q) = s.FP;  FN(k, m, q) = s.FN;  MSE(k, m, q) = s.MSE;
-            T(end + 1, :) = {a.cell, a.case_, a.n, a.p, a.rho, round(100 * a.target_cr), methods{m}, ...
-                             lab{q}, q == own(m), s.Pcorr, s.FP, s.FN, s.MSE}; %#ok<AGROW>
+            switch q
+                case 1, b = a.beta_hat(j, sel);  s = a.se_lqa(j, sel);
+                case 2, b = a.beta_hat(j, sel);  s = a.se_ee(j, sel);
+                case 3, b = a.beta_refit(j, sel);  s = a.se_refit(j, sel);
+            end
+            ok = ~isnan(b) & ~isnan(s);
+            b = b(ok);  s = s(ok);
+            if numel(b) < 2
+                v = [NaN NaN NaN NaN];
+            else
+                sdv = std(b);
+                cp = mean(b - 1.96 * s <= t0 & b + 1.96 * s >= t0);
+                v = [sdv, mean(s), mean(s) / sdv, cp];
+            end
+            X(end + 1, :) = v; %#ok<AGROW>
+            G(end + 1, :) = [a.n, round(100 * a.target_cr), q]; %#ok<AGROW>
+            T(end + 1, :) = {a.cell, a.n, a.p, a.rho, round(100 * a.target_cr), sprintf('beta%d', j), ...
+                             types{q}, mean(sel), numel(b), v(1), v(2), v(3), v(4)}; %#ok<AGROW>
         end
     end
 end
-fprintf('own rule vs Tables 1-2: largest difference of the estimates %.3g\n', worst);
+fprintf(['checks: largest difference of the LQA standard errors from Table 3 and of the censoring ' ...
+         'rates %.3g; EE variance not positive in %d of %d selected coefficients\n'], worst, nbad, nsel);
 if o.check && worst > 1e-8
-    error('TableS14:check', 'the own rule of a method does not reproduce its results in Tables 1-2');
+    error('TableS14:check', 'the LQA standard errors or the data differ from those of Table 3');
 end
-base = fullfile(o.out, 'tableS14_common_criteria');
-write_csv([base '.csv'], {'cell', 'Case', 'n', 'p', 'rho', 'censoring', 'method', 'criterion', ...
-                          'own_rule', 'Pcorr', 'FP', 'FN', 'MSE'}, T);
+base = fullfile(o.out, 'tableS14_sandwich');
+write_csv([base '.csv'], {'cell', 'n', 'p', 'rho', 'censoring', 'coefficient', 'sandwich', ...
+                          'selected', 'replications', 'SD', 'ASE', 'ratio', 'CP'}, T);
 
-% summary: Pcorr by p, FP and FN over all settings of the case
-avg = @(X, rows) mean(X(rows), 'omitnan');
-L = {'% Table S14. Selection by SCED and the competing methods, each tuned on its own path by the', ...
-     '% criterion (9), the BIC and the EBIC with xi = 1 (* the rule used in Tables 1-2).', ...
-     sprintf('%% Averages over the settings of Tables 1-2 (%d settings).', nc), ...
-     '\begin{tabular}{llrrrrrrrr}', '\toprule', ...
-     ' & & \multicolumn{4}{c}{Case A} & \multicolumn{4}{c}{Case B} \\', ...
-     '\cmidrule(lr){3-6}\cmidrule(lr){7-10}', ...
-     ' & & \multicolumn{2}{c}{Pcorr (\%)} & & & \multicolumn{2}{c}{Pcorr (\%)} & & \\', ...
-     '\cmidrule(lr){3-4}\cmidrule(lr){7-8}', ...
-     'Method & Criterion & $p=10$ & $p=40$ & FP & FN & $p=10$ & $p=40$ & FP & FN \\', '\midrule'};
-for m = 1:M
-    for q = 1:3
-        v = [];
-        for c = 'AB'
-            rA = (cs == c);
-            v = [v, avg(PC(:, m, q), rA & pp == 10), avg(PC(:, m, q), rA & pp == 40), ...
-                 avg(FP(:, m, q), rA), avg(FN(:, m, q), rA)]; %#ok<AGROW>
+L = {'% Table S14. Three sandwich standard errors for the active coefficients in Case A, over the', ...
+     '% replications in which the coefficient was selected; averages over (rho, p) and beta_1,', ...
+     '% beta_2, beta_6.', ...
+     sprintf('%% EE: variance not positive in %d of %d selected coefficients (excluded).', nbad, nsel), ...
+     '\begin{tabular}{rrlrrrrr}', '\toprule', ...
+     '$n$ & CR & Sandwich & SD & ASE & ASE/SD & CP & CP range \\', '\midrule'};
+for n = [300 500]
+    for cr = [25 45]
+        first = true;
+        for q = 1:3
+            r = G(:, 1) == n & G(:, 2) == cr & G(:, 3) == q;
+            if ~any(r), continue; end
+            Y = X(r, :);
+            mm = mean(Y, 1, 'omitnan');
+            rng = sprintf('%s--%s', f2(min(Y(:, 4)), 3), f2(max(Y(:, 4)), 3));
+            if first, c1 = sprintf('%d', n);  c2 = sprintf('%d\\%%', cr);  first = false;
+            else, c1 = '';  c2 = ''; end
+            L{end + 1} = sprintf('%s & %s & %s & %s & %s \\\\', c1, c2, types{q}, ...
+                                 strjoin(fmt_row(mm, [3 3 2 3]), ' & '), rng); %#ok<AGROW>
         end
-        if q == 1, name = methods{m}; else, name = ''; end
-        cl = lab{q};
-        if q == own(m), cl = [cl '\textsuperscript{*}']; end
-        L{end + 1} = sprintf('%s & %s & %s \\\\', name, cl, ...
-                             strjoin(fmt_row(v, [1 1 3 3 1 1 3 3]), ' & ')); %#ok<AGROW>
+        if ~first, L{end + 1} = '\addlinespace'; end %#ok<AGROW>
     end
-    if m < M, L{end + 1} = '\addlinespace'; end %#ok<AGROW>
 end
+if strcmp(L{end}, '\addlinespace'), L(end) = []; end
 L = [L, {'\bottomrule', '\end{tabular}'}];
 write_lines([base '.tex'], L);
 fprintf('written %s.tex and .csv\n', base);

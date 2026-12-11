@@ -1,8 +1,9 @@
 function res = run_se_cell(id, out_dir, N, main_dir)
 %RUN_SE_CELL  Three sandwich standard errors for the SCED estimates of cell id of PAPER_CELLS
-%   (Supplementary Section S3.10, Table S16; data from the PSH model).  For the fits of
-%   RUN_SCED_CELL (main_dir/<tag>_arrays.mat, which must exist) and the selected set S of each
-%   replication, all with the IPCW correction of Fine and Gray (FG_SANDWICH):
+%   (Supplementary Section S3.10, Table S14; data from the PSH model).  For the SCED fits of
+%   Tables 1-3, i.e. those of RUN_MAIN_CELL with the rule chosen for the setting
+%   (main_dir/<tag>_arrays.mat, which must exist), and the selected set S of each replication,
+%   all with the IPCW correction of Fine and Gray (FG_SANDWICH):
 %     'lqa'    A = Hessian + lambda diag{psi'(|b_j|)/|b_j|}: curvature of the local quadratic
 %              approximation (the standard errors of Table 3; recomputed and checked)
 %     'ee'     A = Hessian + lambda diag{psi''(|b_j|)}: Jacobian of the penalized estimating
@@ -19,7 +20,7 @@ function res = run_se_cell(id, out_dir, N, main_dir)
 %   (largest difference of the censoring rates).
 if nargin < 2 || isempty(out_dir), out_dir = fullfile(pwd, 'results', 'psh', 'se'); end
 if nargin < 3 || isempty(N), N = 200; end
-if nargin < 4 || isempty(main_dir), main_dir = fullfile(pwd, 'results', 'psh'); end
+if nargin < 4 || isempty(main_dir), main_dir = fullfile(pwd, 'results', 'psh', 'main'); end
 if ~exist(out_dir, 'dir'), mkdir(out_dir); end
 
 c = paper_cells(id);

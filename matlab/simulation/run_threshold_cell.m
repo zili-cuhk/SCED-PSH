@@ -1,14 +1,16 @@
 function res = run_threshold_cell(id, out_dir, N, thr_list, design)
-%RUN_THRESHOLD_CELL  Threshold sensitivity of GSELO (Supplementary Table S7) in simulation cell ID
-%   of PAPER_CELLS (cells 13-44, Tables 1-2).
+%RUN_THRESHOLD_CELL  Threshold sensitivity of GSELO in its authors' code (Supplementary Table S7)
+%   in simulation cell ID of PAPER_CELLS (cells 13-44, Tables 1-2).
 %
-%   GSELO is fitted again on the data sets of Tables 1-2: the same random stream as
-%   RUN_COMPETITORS_CELL and SCED_SIM (seed id, substream r for replication r), the same initial
-%   value (SCED_INIT) and the same theta grid.  Its LQA path does not depend on the threshold, so
+%   GSELO in its authors' code (CMP_GSELO) is fitted on the data sets of Tables 1-2: the same
+%   random stream as RUN_COMPETITORS_CELL and SCED_SIM (seed id, substream r for replication r),
+%   the same initial value (SCED_INIT) and the authors' theta grid.  Its LQA path does not depend
+%   on the threshold, so
 %   the path is computed once and thresholded at each value t of thr_list (|b| < t set to zero),
 %   with theta chosen by the same criterion (SCED_IC) for each t (CMP_GSELO, option thr_list).
-%   The column for t = 1e-4 is GSELO of Tables 1-2 (checked by TableS7.m).  SCED needs no
-%   threshold: its zeros come from the KKT screening of Algorithm 1, so it is not refitted.
+%   The column for t = 2e-4, the authors' threshold, is GSELO of Tables 1-2 (checked by TableS7.m).
+%   SCED needs no threshold: its zeros come from the KKT screening of Algorithm 1, so it is not
+%   refitted.
 %
 %   res = RUN_THRESHOLD_CELL(id)                       200 replications, ./results/threshold
 %   res = RUN_THRESHOLD_CELL(id, out_dir, N, thr_list, design)

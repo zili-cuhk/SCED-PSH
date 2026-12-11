@@ -1,4 +1,4 @@
-function [beta, mu_best] = psh_lasso(Z, F, nlam, ratio, tol, maxit, relax, smax, pen)
+function [beta, mu_best] = psh_lasso(Z, F, nlam, ratio, tol, maxit, relax, smax, pen, xi)
 %PSH_LASSO  Initial value for large p: LASSO-PSH path  l(beta) + mu*||beta||_1  computed by
 %   proximal gradient with backtracking and warm starts.
 %
@@ -13,6 +13,9 @@ function [beta, mu_best] = psh_lasso(Z, F, nlam, ratio, tol, maxit, relax, smax,
 %   pen (p x 1 logical, default all true): covariates with pen = false (e.g. clinical covariates
 %   in Section 4) are not penalized: the path starts from their unpenalized fit, they take plain
 %   gradient steps, they are in every refit, and S, smax and the IC count penalized covariates only.
+%   xi (optional): the support is chosen instead by the EBIC, IC = l(refit) + |S| (log(n) +
+%   2 xi log(q))/n, q = number of penalized covariates (used to study the initial value in the
+%   larger-dimensional settings); empty (default) = the BIC above.
 
 [n, p] = size(Z);
 if nargin < 3 || isempty(nlam),  nlam = 20; end
@@ -22,6 +25,7 @@ if nargin < 6 || isempty(maxit), maxit = 3000; end
 if nargin < 7 || isempty(relax), relax = true; end
 if nargin < 8 || isempty(smax),  smax = max(1, floor(F.n1 / 3)); end
 if nargin < 9 || isempty(pen),   pen = true(p, 1); end
+if nargin < 10, xi = []; end
 pen = logical(pen(:));
 U = find(~pen);
 
@@ -66,7 +70,11 @@ for mu = mus
     else
         cand = beta;
     end
-    ic = fg_core(Z * cand, F) + numel(S) * log(n) / n;
+    if isempty(xi)
+        ic = fg_core(Z * cand, F) + numel(S) * log(n) / n;
+    else
+        ic = fg_core(Z * cand, F) + numel(S) * (log(n) + 2 * xi * log(sum(pen))) / n;
+    end
     if ic < best_ic
         best_ic = ic; best_beta = cand; mu_best = mu;
     end

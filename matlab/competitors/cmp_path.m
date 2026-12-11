@@ -3,8 +3,8 @@ function P = cmp_path(Z, F, type, gam, wt, lam_start, opt)
 %   to 0.001 * lam_start, log-spaced); the path stops when the model has more than opt.df_max
 %   nonzero coefficients.  IC = -l_n(beta)/n + df * log(n) / n  (SCED_IC: the criterion of eq. 9
 %   of the paper, used for every method).  Z is standardized.  Coefficients with |beta| < opt.thr
-%   (1e-5, the zero threshold of the competing methods; GSELO: 1e-4) are set to zero before the IC is
-%   computed; the coordinate-descent updates give exact zeros, so this rarely changes anything.
+%   (1e-5, the zero threshold of the competing methods) are set to zero before the IC is computed;
+%   the coordinate-descent updates give exact zeros, so this rarely changes anything.
 [n, p] = size(Z);
 thr = 0;
 if isfield(opt, 'thr') && ~isempty(opt.thr), thr = opt.thr; end

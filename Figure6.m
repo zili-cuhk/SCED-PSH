@@ -1,8 +1,9 @@
 function Figure6(mode)
 %FIGURE6  Figure 6 of the paper: computing time per data set of the eight methods over the first
 %   R = 100 replications, Case A, rho = 0.25, 25% censoring, (n, p) = (300, 10), (300, 40),
-%   (500, 10), (500, 40).  SCED's time includes its initial value and the fits on the (gamma,
-%   kappa) candidate set; each competing method's time includes everything it needs (ALASSO and
+%   (500, 10), (500, 40).  SCED's time (with the tuning rule of the setting, RUN_MAIN_CELL)
+%   includes its initial value and the fits on its (gamma, kappa) candidate set, not the pre-test
+%   that chose the rule; each competing method's time includes everything it needs (ALASSO and
 %   GSELO their initial values); one computational thread.
 %
 %   Figure6            writes output/figure6_times.pdf and figure6_times.csv (medians)
@@ -16,12 +17,12 @@ addpath(genpath(fullfile(fileparts(mfilename('fullpath')), 'matlab')));
 o = repro_setup(mode);
 C0 = paper_cells();
 ids = [C0(strcmp({C0.schedule}, 'full') & [C0.case_] == 'A' & [C0.rho] == 0.25 & [C0.cr] == 0.25).id];
-run_units(o, 'sced', ids);
+run_units(o, 'main', ids);
 run_units(o, 'comp', ids);
 res_dir = o.sim;
 out_dir = o.out;
 R = 100;
-C = load_cells(res_dir);
+C = load_cells(o.main);
 allm = paper_methods();
 settings = [300 10; 300 40; 500 10; 500 40];
 letters = 'abcd';

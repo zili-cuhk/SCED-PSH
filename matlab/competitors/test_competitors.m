@@ -2,8 +2,8 @@ function ok = test_competitors(sced_dir)
 %TEST_COMPETITORS  Checks of the comparator code against reference values computed by an
 %   independent Python implementation (test/comp_testref.json), on test data sets 1 (n = 200,
 %   p = 10) and 3 (n = 200, p = 40) of TEST_SCED, then a 2-replication run of simulation cell 37.
-%   Methods: LASSO, ALASSO, SCAD, MCP, SELO (lambda paths), MIC (optimizer), GSELO (initial
-%   value and theta path).
+%   Methods: LASSO, ALASSO, SCAD, MCP, SELO, GSELO (lambda paths), MIC (optimizer), and GSELO as in
+%   its authors' code (CMP_GSELO: initial value and theta path; Supplementary Table S7).
 %   sced_dir (optional): SCED results folder (results/), to confirm that the
 %   comparators are run on the same data sets as SCED.
 %   Every check is run even when an earlier one fails; errors are reported as failures.
@@ -13,7 +13,7 @@ tdir = fullfile(here, 'test');
 sdir = fullfile(fileparts(which('test_sced')), 'test');
 ref = jsondecode(fileread(fullfile(tdir, 'comp_testref.json')));
 nfail = 0;
-methods = {'lasso', 'alasso', 'scad', 'mcp', 'selo'};
+methods = {'lasso', 'alasso', 'scad', 'mcp', 'selo', 'gselo'};
 for key = {'data1', 'data3'}
     R = ref.(key{1});
     [X, D, I, Z] = read_data(fullfile(sdir, R.file));
@@ -68,9 +68,9 @@ for key = {'data1', 'data3'}
                 dic = max(abs(o.path.ic(:) - rt.ic(:)));
                 dlam = max(abs(o.path.lambda(:) - rt.lambda(:)) ./ rt.lambda(:));
             end
-            % with MCP (gamma = 1.01) neighbouring lambdas can give the same model with the same
-            % coefficients (to 1e-10), so the criterion is flat to rounding error there; a selected
-            % index within 1e-10 of the reference minimum is accepted
+            % neighbouring lambdas can give the same model with the same coefficients (to 1e-10),
+            % so the criterion can be flat to rounding error there; a selected index within 1e-10
+            % of the reference minimum is accepted
             icr = rt.ic(:);  icr_e = icr + rt.df(:) * log(p) / n;        % EBIC, xi = 0.5
             kok = same_len && (o.k == rt.k || abs(icr(o.k) - min(icr)) < 1e-10);
             kok_e = same_len && (o.k_ebic == rt.k_ebic || abs(icr_e(o.k_ebic) - min(icr_e)) < 1e-10);
@@ -114,7 +114,8 @@ for key = {'data1', 'data3'}
     catch err
         nfail = nfail + report(name, false, err_text(err));
     end
-    % GSELO: SCED's initial value, then the whole theta path from the reference initial value;
+    % GSELO in its authors' code (CMP_GSELO, Supplementary Table S7): SCED's initial value, then
+    % the whole theta path from the reference initial value;
     % BIC can be flat to 1e-14 along the path (same model), so the selected theta may differ from
     % the reference among the values whose BIC is within 1e-10 of the minimum
     if isfield(R, 'gselo')
@@ -132,7 +133,7 @@ for key = {'data1', 'data3'}
         name = 'GSELO theta path vs reference';
         try
             t = tic;
-            o = cmp_gselo(Z, F, rg.init(:));
+            o = cmp_gselo(Z, F, rg.init(:), struct('thr', 1e-4));    % the threshold of the reference
             el = toc(t);
             Pt = rg.path';
             if size(Pt, 1) ~= p, Pt = Pt'; end
@@ -163,7 +164,7 @@ for key = {'data1', 'data3'}
             tl = [1e-5 5e-5 1e-4 2e-4 1e-3];
             o0 = cmp_gselo(Z, F, rg.init(:));
             o2 = cmp_gselo(Z, F, rg.init(:), struct('thr_list', tl));
-            q4 = find(abs(tl - 1e-4) < 1e-12, 1);
+            q4 = find(abs(tl - 2e-4) < 1e-12, 1);                     % the default threshold
             good = isequal(o2.beta ~= 0, o0.beta ~= 0) && max(abs(o2.beta - o0.beta)) < 1e-8 && ...
                    max(abs(o2.path.bic - o0.path.bic)) < 1e-10 && ...
                    max(abs(o2.path.ic_thr(q4, :) - o2.path.bic)) < 1e-12 && ...
@@ -192,6 +193,20 @@ try
     e = 0;
     for k = 1:numel(G.lams)
         b = cmp_selo_thresh(G.u(:), G.lams(k), 0.01);
+        e = max(e, max(abs(b - G.b(k, :)')));
+    end
+    nfail = nfail + report(name, e < 1e-10, sprintf('%.2e', e));
+catch err
+    nfail = nfail + report(name, false, err_text(err));
+end
+
+fprintf('\n== univariate GSELO rule\n');
+name = 'GSELO thresholding on a grid';
+try
+    G = ref.gselo_grid;
+    e = 0;
+    for k = 1:numel(G.lams)
+        b = cmp_gselo_thresh(G.u(:), G.lams(k), G.theta);
         e = max(e, max(abs(b - G.b(k, :)')));
     end
     nfail = nfail + report(name, e < 1e-10, sprintf('%.2e', e));

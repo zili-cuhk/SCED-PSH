@@ -8,10 +8,11 @@ function Table3(mode)
 %                     selection frequencies, Table S3)
 %   Table3('check')   the same code on 2 replications of a few settings (results/check)
 %
-%   Computation: SCED in the 16 settings of Case A (RUN_SCED_CELL); about 5 minutes from scratch.
+%   Computation: SCED with the tuning rule of each setting (RUN_MAIN_CELL) in the 16 settings of
+%   Case A; about 10 minutes from scratch.
 if nargin < 1, mode = ''; end
 addpath(genpath(fullfile(fileparts(mfilename('fullpath')), 'matlab')));
 o = repro_setup(mode);
-run_units(o, 'sced', paper_cell_ids('main', 'A'));
-estimation_table(load_cells(o.sim), false, fullfile(o.out, 'table3_estimation_caseA'));
+run_units(o, 'main', paper_cell_ids('main', 'A'));
+estimation_table(load_cells(o.main), false, fullfile(o.out, 'table3_estimation_caseA'));
 end

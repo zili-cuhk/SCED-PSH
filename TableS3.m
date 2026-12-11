@@ -7,13 +7,13 @@ function TableS3(mode)
 %   TableS3            writes output/tableS3_selfreq_caseA.tex and .csv
 %   TableS3('check')   the same code on 2 replications of a few settings (results/check)
 %
-%   Computation: SCED in the 32 settings of Tables 1-2 (RUN_SCED_CELL); about 8 minutes from
-%   scratch on one core.
+%   Computation: SCED with the tuning rule of each setting (RUN_MAIN_CELL) in the 32 settings of
+%   Tables 1-2; about 15 minutes from scratch on one core.
 if nargin < 1, mode = ''; end
 addpath(genpath(fullfile(fileparts(mfilename('fullpath')), 'matlab')));
 o = repro_setup(mode);
-run_units(o, 'sced', paper_cell_ids('main'));
-C = load_cells(o.sim);
+run_units(o, 'main', paper_cell_ids('main'));
+C = load_cells(o.main);
 coefs = [1 2 6];
 blocks = [0.25 10; 0.25 40; 0.5 10; 0.5 40];
 ns = [300 500];

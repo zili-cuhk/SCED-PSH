@@ -2,12 +2,11 @@ function TableS7(mode)
 %TABLES7  Supplementary Table S7: selection by GSELO with different zero thresholds and by SCED
 %   (no threshold), on the data sets of Tables 1-2 (cells 13-44 of PAPER_CELLS, 200 replications).
 %
-%   GSELO sets coefficients with |b| < t to zero (t = 1e-4 in Tables 1-2, 2e-4 in the authors'
-%   code); its theta path does not depend on t, and theta is chosen for each t by the same
-%   criterion (RUN_THRESHOLD_CELL, CMP_GSELO).  SCED's zeros come from the KKT screening of
-%   Algorithm 1, with no threshold; its results are those of Tables 1-2 (RUN_SCED_CELL).  When
-%   the GSELO results of Tables 1-2 are in results/, the column t = 1e-4 is checked against them
-%   (the same data, initial value and path, so the same selected sets).
+%   GSELO (CMP_GSELO, the authors' code) sets coefficients with |b| < t to zero (t = 2e-4 in the
+%   authors' code and in Tables 1-2); its theta path does not depend on t, and theta is chosen for
+%   each t by the same criterion (RUN_THRESHOLD_CELL).  SCED's zeros come from the KKT screening
+%   of Algorithm 1, with no threshold; its results are those of Tables 1-2.  The column t = 2e-4
+%   is checked against GSELO of Tables 1-2 (the same data, initial value and path).
 %
 %   TableS7            writes to output/
 %                        tableS7_gselo_threshold.tex   selected thresholds
@@ -16,21 +15,22 @@ function TableS7(mode)
 %                                                      settings (Case A, n = 300, 45% censoring);
 %                                                      FP, FN and MSE averaged over all settings
 %                        tableS7_gselo_threshold_cells.csv   every setting and threshold
-%   TableS7('check')   the same code on 2 replications of a few settings (results/check); an
-%                      error if the column t = 1e-4 differs from GSELO of Tables 1-2
+%   TableS7('check')   the same code on 2 replications of a few settings (results/check)
 %
-%   Computation: GSELO refitted with 19 thresholds (RUN_THRESHOLD_CELL) and SCED (RUN_SCED_CELL)
-%   in the 32 settings of Tables 1-2; about 20 minutes from scratch on one core.
+%   Computation: GSELO refitted with 19 thresholds (RUN_THRESHOLD_CELL), SCED (RUN_SCED_CELL) and
+%   the competing methods of Tables 1-2 (RUN_COMPETITORS_CELL, shared with Tables 1-2) in the 32
+%   settings of Tables 1-2; about 20 minutes from scratch on one core, apart from Tables 1-2.
 if nargin < 1, mode = ''; end
 addpath(genpath(fullfile(fileparts(mfilename('fullpath')), 'matlab')));
 o = repro_setup(mode);
 ids = paper_cell_ids('main');
-run_units(o, 'sced', ids);
+run_units(o, 'main', ids);
+run_units(o, 'comp', ids);
 run_units(o, 'thr', ids);
 res_dir = o.sim;
 out_dir = o.out;
 check = o.check;
-C = load_cells(res_dir);
+C = load_cells(o.main);          % SCED as in Tables 1-2
 tdir = fullfile(res_dir, 'threshold');
 G = {};  ks = [];
 for k = 1:numel(C)
@@ -48,7 +48,7 @@ ks = ks(ord);  G = G(ord);
 tl = G{1}.thr_list(:)';
 K = numel(tl);
 nc = numel(ks);
-q4 = find(abs(tl - 1e-4) < 1e-12, 1);
+q4 = find(abs(tl - 2e-4) < 1e-12, 1);
 
 % per setting: columns 1..K GSELO with threshold tl(q), column K + 1 SCED
 PC = nan(nc, K + 1);  FP = PC;  FN = PC;  MSE = PC;  SZ = PC;
@@ -71,7 +71,7 @@ for i = 1:nc
     MSE(i, K + 1) = s.MSE;  SZ(i, K + 1) = s.Size;
     isA(i) = C(k).case_ == 'A';
     hard(i) = isA(i) && C(k).n == 300 && abs(C(k).cr - 0.45) < 1e-9;
-    fm = fullfile(res_dir, ['GSELO_' C(k).tag '_arrays.mat']);
+    fm = fullfile(res_dir, ['GSELO_' C(k).tag '_arrays.mat']);          % GSELO of Tables 1-2
     if ~isempty(q4) && exist(fm, 'file')
         sm = load(fm, 'beta_hat');
         mm = min(size(g.beta_thr, 2), size(sm.beta_hat, 2));
@@ -84,12 +84,12 @@ end
 fprintf('settings: %d (Case A %d, Case B %d, hardest %d)\n', nc, sum(isA), sum(~isA), sum(hard));
 fprintf('data check: largest difference of the censoring rates from the SCED run %.3g\n', dcr);
 if nchk > 0
-    fprintf(['GSELO with threshold 1e-4 vs GSELO of Tables 1-2: the same selected sets in every ' ...
+    fprintf(['GSELO with threshold 2e-4 vs GSELO of Tables 1-2: the same selected sets in every ' ...
              'replication in %d of %d settings; largest difference of the estimates %.3g\n'], ...
             nsame, nchk, dmax);
 end
 if check && (dcr > 0 || (nchk > 0 && (nsame < nchk || dmax > 1e-6)))
-    error('TableS7:check', ['GSELO with the threshold 1e-4 differs from GSELO of Tables 1-2, or ' ...
+    error('TableS7:check', ['GSELO with the threshold 2e-4 differs from GSELO of Tables 1-2, or ' ...
           'the data differ from those of the SCED run']);
 end
 
@@ -97,12 +97,13 @@ end
 grp = @(X, r) [mean(X(:, r)), mean(X(isA, r)), mean(X(~isA, r)), mean(X(hard, r))];
 meth = [repmat({'GSELO'}, 1, K), {'SCED'}];
 thr = [tl, NaN];
-S = cell(K + 1, 10);
-for r = [K + 1, 1:K]
-    S(r, :) = [meth(r), {thr(r)}, num2cell(grp(PC, r)), {mean(FP(:, r)), mean(FN(:, r)), ...
+rows = [K + 1, 1:K];
+S = cell(numel(rows), 10);
+for i = 1:numel(rows)
+    r = rows(i);
+    S(i, :) = [meth(r), {thr(r)}, num2cell(grp(PC, r)), {mean(FP(:, r)), mean(FN(:, r)), ...
                mean(MSE(:, r)), nc}];
 end
-S = S([K + 1, 1:K], :);
 hdr = {'method', 'threshold', 'Pcorr_all', 'Pcorr_caseA', 'Pcorr_caseB', 'Pcorr_hardest', ...
        'FP', 'FN', 'MSE', 'settings'};
 T = cell2table(S, 'VariableNames', hdr);
@@ -114,7 +115,7 @@ write_csv([base '.csv'], hdr, S);
 R = cell(0, 12);
 for i = 1:nc
     c = C(ks(i));
-    for r = [K + 1, 1:K]
+    for r = rows
         R(end + 1, :) = {c.case_, c.n, c.rho, c.p, c.cr, meth{r}, thr(r), PC(i, r), MSE(i, r), ...
                          FP(i, r), FN(i, r), SZ(i, r)}; %#ok<AGROW>
     end
@@ -124,11 +125,11 @@ write_csv([base '_cells.csv'], {'Case', 'n', 'rho', 'p', 'censoring', 'method', 
 
 % TeX: SCED and selected thresholds
 show = [1e-5 2e-5 3e-5 5e-5 7e-5 1e-4 2e-4 5e-4 1e-3];
-L = {'% Table S7. Selection by GSELO with different zero thresholds and by SCED (no threshold), on', ...
+L = {'% Table S7. Selection by SCED (no threshold) and by GSELO with different zero thresholds, on', ...
      '% the data sets of Tables 1-2.', ...
      sprintf(['%% All: the %d settings of Tables 1-2; Hardest: Case A, n = 300, 45%% censoring ' ...
               '(%d settings); FP, FN, MSE: averages over all settings.'], nc, sum(hard)), ...
-     '% *: threshold of Tables 1-2; \dag: threshold of the authors'' code.', ...
+     '% \dag: threshold of the authors'' code and of Tables 1-2.', ...
      '\begin{tabular}{llrrrrrrr}', '\toprule', ...
      ' & & \multicolumn{4}{c}{Pcorr (\%)} & & & \\', '\cmidrule(lr){3-6}', ...
      'Method & Threshold & All & Case A & Case B & Hardest & FP & FN & MSE \\', '\midrule'};
@@ -148,7 +149,7 @@ end
 
 
 function s = thr_tex(t)
-% threshold for the table: 10^{-5}, 2 \times 10^{-5}, ...; marks for Tables 1-2 and the authors' code
+% threshold for the table: 10^{-5}, 2 \times 10^{-5}, ...; mark for the authors' code
 e = floor(log10(t) + 1e-9);
 c = t / 10 ^ e;
 if abs(c - 1) < 1e-9
@@ -156,6 +157,5 @@ if abs(c - 1) < 1e-9
 else
     s = sprintf('$%g \\times 10^{%d}$', round(c, 6), e);
 end
-if abs(t - 1e-4) < 1e-12, s = [s '\textsuperscript{*}']; end
 if abs(t - 2e-4) < 1e-12, s = [s '\textsuperscript{\dag}']; end
 end

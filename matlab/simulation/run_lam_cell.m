@@ -1,6 +1,6 @@
 function res = run_lam_cell(id, out_dir, N, main_dir)
 %RUN_LAM_CELL  Sensitivity of SCED to the constant in lambda = C log(n0) and to the initial value
-%   (Supplementary Section S3.9, Table S15), in cell id of PAPER_CELLS (data from the PSH model:
+%   (Supplementary Section S3.9, Table S13), in cell id of PAPER_CELLS (data from the PSH model:
 %   the same data sets as RUN_SCED_CELL).  Variants; C = 1 with the candidate set of the paper and
 %   the initial value of the paper is the result of RUN_SCED_CELL:
 %     1-4  C = 1/4, 1/2, 2, 4, candidate set rescaled to gamma / sqrt(C) and kappa / C, which

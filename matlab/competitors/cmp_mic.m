@@ -10,19 +10,21 @@ function out = cmp_mic(Z, F, stream, opt)
 %     - R's optim: SANN (maxit.global = 300, temp = 10, tmax = 10), then BFGS from the SANN point
 %       (maxit.local = 100, reltol = sqrt(eps), finite-difference gradient with ndeps = 1e-3);
 %     - coefficients with |beta| < opt.thr = 1e-5 (standardized scale) set to zero, the zero
-%       threshold of the competing methods (GSELO: 1e-4); zeros = not selected.
+%       threshold of the competing methods; zeros = not selected.
 %   n0 is the number of uncensored subjects, as for SCED's lambda = log(n0).  stream: RandStream for
 %   SANN (kept separate from the data-generating stream).  Returns beta on the original scale.
+%   opt.a_mult and opt.lam0 change a to a_mult * n0 and lambda0 (Supplementary Table S15;
+%   defaults 1 and log(n0)).
 [n, p] = size(Z);
 if nargin < 4, opt = struct(); end
 def = struct('maxit_global', 300, 'maxit_local', 100, 'thr', 1e-5, 'ndeps', 1e-3, ...
-             'reltol', sqrt(eps), 'temp', 10, 'tmax', 10);
+             'reltol', sqrt(eps), 'temp', 10, 'tmax', 10, 'a_mult', 1, 'lam0', []);
 for f = fieldnames(def)'
     if ~isfield(opt, f{1}) || isempty(opt.(f{1})), opt.(f{1}) = def.(f{1}); end
 end
 [Zs, ~, sd] = cmp_std(Z, 1);
-a = F.n0;
-lam0 = log(F.n0);
+a = opt.a_mult * F.n0;
+if isempty(opt.lam0), lam0 = log(F.n0); else, lam0 = opt.lam0; end
 start = 'mple';
 b0 = [];
 if p < F.n1

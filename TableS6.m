@@ -7,8 +7,8 @@ function TableS6(mode)
 %   simulation study uses substreams 1-200), generated from cause-specific hazards (design 'csh'
 %   of REPRO_SETUP; results in results/csh/pilot).  The rule chosen here is used unchanged for the
 %   data from the PSH model of Section 3.1.  SCED is fitted on the full 6 x 8 grid of
-%   PILOT_FULL_GRID (RUN_PILOT_CELL).  Criteria: the criterion of the original code (SCED_IC,
-%   eq. (9)) and the EBIC of eq. (10) with xi = 0 (the usual BIC), 0.5, 0.75 and 1 (SCED_EBIC).
+%   PILOT_FULL_GRID (RUN_PILOT_CELL).  Criteria: the criterion (9) of the paper (SCED_IC) and the
+%   EBIC of eq. (10) with xi = 0 (the usual BIC), 0.5, 0.75 and 1 (SCED_EBIC).
 %   Candidate sets: the points (gamma, kappa) of the grid with kappa <= kmax and gamma <= gmax,
 %   kmax in {0.05, 0.07, 0.10, 0.20} and gmax the 3rd, 4th, 5th or 6th (largest) value of the
 %   gamma grid.  In every pilot data set the pair with the smallest criterion value within the
@@ -41,7 +41,7 @@ end
 cells = cells(ord);
 nc = numel(cells);
 
-crit_name = {'IC of the original code', 'BIC (EBIC, xi = 0)', 'EBIC, xi = 0.5', 'EBIC, xi = 0.75', ...
+crit_name = {'IC (9)', 'BIC (EBIC, xi = 0)', 'EBIC, xi = 0.5', 'EBIC, xi = 0.75', ...
              'EBIC, xi = 1'};
 crit_xi = [NaN 0 0.5 0.75 1];
 gg = pilot_full_grid();
@@ -115,11 +115,11 @@ T.chosen = false(ns, 1);
 T.chosen(chosen) = true;
 
 writetable(T, fullfile(out_dir, 'tableS6_pilot_grid.csv'));
-ref = find(isnan(T.xi) & T.kappa_max == max(kmax_list) & T.gamma_max == gg(end));   % original criterion, full grid
+ref = find(isnan(T.xi) & T.kappa_max == max(kmax_list) & T.gamma_max == gg(end));   % criterion (9), full grid
 nrep = size(cells{1}.path_ic, 2);
 msg = sprintf(['pilot study: %d settings, %d data sets each (substreams %d-%d); chosen: %s, ' ...
                'kappa <= %g, gamma <= %.4g (%d grid points); average Pcorr over the settings of ' ...
-               'Tables 1-2 %.1f%% (criterion of the original code on the full grid: %.1f%%); ' ...
+               'Tables 1-2 %.1f%% (criterion (9) on the full grid: %.1f%%); ' ...
                'Case A, n = 300, 45%% censoring: %.1f%% (%.1f%%)'], nc, nrep, ...
               min(cells{1}.substreams), max(cells{1}.substreams), T.criterion{chosen}, ...
               T.kappa_max(chosen), T.gamma_max(chosen), T.points(chosen), T.Pcorr_tables12(chosen), ...
