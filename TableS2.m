@@ -6,9 +6,9 @@ function TableS2(mode)
 %   TableS2            writes output/tableS2_estimation_large_p.tex and .csv
 %   TableS2('check')   the same code on 2 replications of a few settings (results/check)
 %
-%   Computation: SCED with the tuning rule of each setting (RUN_MAIN_CELL, block-coordinate
-%   update) in cells 1-12 of PAPER_CELLS, shared with Figure 3 and Tables S4 and S16; about two
-%   hours from scratch on one core (the pre-test data included).
+%   Computation: SCED with its default rule (RUN_SCED_CELL, block-coordinate update; REPRO_SETUP)
+%   in cells 1-12 of PAPER_CELLS, shared with Figure 3 and Tables S4 and S16; about an hour from
+%   scratch on one core.
 if nargin < 1, mode = ''; end
 addpath(genpath(fullfile(fileparts(mfilename('fullpath')), 'matlab')));
 o = repro_setup(mode);

@@ -18,6 +18,9 @@ function gse5479_unit(o, kind, id)
 %     4 random   blocks visited in a random order in every sweep (Table S8, (c))
 %     2-4 also with the wider kappa set.  Saved: fit_<analysis>.mat with r (GSE5479_FIT),
 %     probe, analysis, label, n, events (event of interest, competing, censored) and elapsed.
+%   kind 'gsesi', id = 1: selective inference for the main analysis (GSE5479_SI, Table 4), at
+%     its selected (gamma, kappa) (the 'gse' unit 1 first).  Saved: si_main.mat with r
+%     (GSE5479_SI), probe, sel_main (the probes selected in fit_main.mat) and elapsed.
 %   kind 'boot', id = 1, 2, ...: the bootstrap resamples GSE5479_BOOT_RANGE(o, id) of Table S10.
 %     Resample b is the b-th draw randi(s, n, n, 1) from s = RandStream('mrg32k3a', 'Seed', 5479),
 %     whatever the units; in each, the probes are standardized again and the main analysis is
@@ -53,6 +56,17 @@ switch kind
         save(fullfile(dd, ['fit_' S.analyses{id} '.mat']), '-struct', 'a', '-v7');
         fprintf('GSE5479, %s: gamma = %.3g, kappa = %.3g, %d probes selected; %.1f s\n', ...
                 a.label, r.gamma, r.kappa, numel(r.sel), a.elapsed);
+    case 'gsesi'
+        run_units(o, 'gse', 1);
+        f = unit_files(o, 'gse', 1);
+        m = load(f{1});
+        G = (G0 - mean(G0, 1)) ./ std(G0, 0, 1);
+        t = tic;
+        r = gse5479_si(clin, G, D.time, D.status, m.r.gamma, m.r.kappa);
+        a = struct('r', r, 'probe', {probe}, 'sel_main', m.r.sel, 'elapsed', toc(t));
+        save(fullfile(dd, 'si_main.mat'), '-struct', 'a', '-v7');
+        fprintf('GSE5479, selective inference for the main analysis: %d probes (main fit: %d), %.1f s\n', ...
+                numel(r.sel), numel(m.r.sel), a.elapsed);
     case 'boot'
         [b1, b2] = gse5479_boot_range(o, id);
         n = height(D);

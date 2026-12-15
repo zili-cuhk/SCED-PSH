@@ -3,7 +3,8 @@ function res = run_competitors_cell(id, methods, N, out_dir, sced_dir, design)
 %
 %   res = RUN_COMPETITORS_CELL(id)                         all methods, 200 replications
 %   res = RUN_COMPETITORS_CELL(id, methods, N, out_dir, sced_dir)
-%     methods  : cellstr of 'lasso', 'alasso', 'scad', 'mcp', 'selo', 'mic', 'gselo' (default: all)
+%     methods  : cellstr of 'lasso', 'alasso', 'scad', 'mcp', 'selo', 'mic', 'gselo', 'lselo'
+%                (default: all)
 %     N        : replications (default 200; quick checks use fewer)
 %     out_dir  : folder for the results (default ./results)
 %     sced_dir : folder with SCED's <tag>_arrays.mat (RUN_SCED_CELL); if given, the censoring
@@ -14,7 +15,7 @@ function res = run_competitors_cell(id, methods, N, out_dir, sced_dir, design)
 %   seed = id, substream r for replication r, Z = randn(n, p) * chol(Sigma), then GEN_CR_DATA
 %   (design 'psh' or 'csh') with the censoring limit from CALIBRATE_TAU (seed
 %   id + 1e6).  Settings of Section 3.1 of the paper: SCAD a = 3.7, MCP gamma = 2.7, SELO
-%   tau = 0.01, MIC a = n0; lambda (GSELO: theta) by the criterion (9), SCED_IC.
+%   tau = 0.01, MIC a = n0; lambda (GSELO: theta; LSELO: mu) by the criterion (9), SCED_IC.
 %   MIC's simulated annealing uses its own stream (seed id + 1e6, substream r), so it does not
 %   disturb the data.
 %   ALASSO starts from the PSH MPLE when p < n1 (and the MPLE is finite), otherwise from the
@@ -22,12 +23,16 @@ function res = run_competitors_cell(id, methods, N, out_dir, sced_dir, design)
 %   LASSO, SCAD, MCP and SELO are fitted along the same lambda path by the same coordinate descent
 %   (CMP_FIT); GSELO by the authors' code (CMP_GSELO) from SCED's initial value (SCED_INIT), and
 %   its time includes it, except in the larger-dimensional cells (1-12), where GSELO is fitted by
-%   the same coordinate descent (CMP_FIT, theta = 2 log(2) / 0.01^2).
+%   the same coordinate descent (CMP_FIT, theta = 2 log(2) / 0.01^2).  LSELO (Liu and Wang, 2026)
+%   by the authors' code (CMP_LSELO) from SCED's initial value in every cell, its time including
+%   the initial value.
 %
 %   Saved for every method M: <M>_<tag>_arrays.mat with beta_hat (p x N, BIC; MIC: its own rule),
-%   beta_ebic (p x N, EBIC xi = 0.5 on the same path), lambda (GSELO: theta), fit_time,
-%   censoring_rate, and the design (Beta, truth, tau, n, p, rho, target_cr, signal, cell, tag).
-all_methods = {'lasso', 'alasso', 'scad', 'mcp', 'selo', 'mic', 'gselo'};
+%   beta_ebic (p x N, EBIC xi = 0.5 on the same path), lambda (GSELO: theta; LSELO: mu = gamma^-2),
+%   fit_time, censoring_rate, and the design (Beta, truth, tau, n, p, rho, target_cr, signal, cell,
+%   tag).  For LSELO also crit = {'ic9', 'bic', 'ebic'} and beta_crit (p x N x 3): the estimates
+%   chosen on the same mu path by the three common criteria of RUN_CRIT_CELL (Table S12).
+all_methods = {'lasso', 'alasso', 'scad', 'mcp', 'selo', 'mic', 'gselo', 'lselo'};
 if nargin < 2 || isempty(methods), methods = all_methods; end
 if ischar(methods) || isstring(methods), methods = cellstr(methods); end
 if nargin < 3 || isempty(N), N = 200; end
@@ -62,6 +67,7 @@ M = numel(methods);
 B = zeros(p, N, M);  Be = zeros(p, N, M);
 lam = nan(M, N);  ftime = zeros(M, N);  cr = zeros(1, N);
 extra = cell(M, N);
+Bcrit = zeros(p, N, 3);                     % LSELO: (9), BIC and EBIC (xi = 1) on its mu path
 stream = RandStream('mrg32k3a', 'Seed', id);
 prev = RandStream.setGlobalStream(stream);
 restore = onCleanup(@() RandStream.setGlobalStream(prev)); %#ok<NASGU>
@@ -105,6 +111,19 @@ for r = 1:N
                     o = cmp_gselo(Z, F, b0);
                     extra{m, r} = struct('k', o.k, 'k_ebic', o.k_ebic, 'iter', sum(o.path.iter), ...
                                          'all_converged', all(o.path.converged), 'init_used', used);
+                end
+            case 'lselo'                                % the authors' code, in every cell
+                [b0, used] = sced_init(Z, F, 'auto', cfg.init_ratio);
+                o = cmp_lselo(Z, F, b0);
+                extra{m, r} = struct('k', o.k, 'k_ebic', o.k_ebic, 'iter', sum(o.path.iter), ...
+                                     'all_converged', all(o.path.converged), 'init_used', used);
+                % the three criteria of RUN_CRIT_CELL on the same path (last minimum, as CMP_LSELO)
+                dfl = sum(o.path.beta ~= 0, 1);
+                hl = o.path.bic - dfl * log(n) / n;                   % loss/2 = -l_n/n
+                vc = [o.path.bic; hl + dfl * log(n) / (2 * n); ...
+                      hl + dfl * (log(n) + 2 * log(p)) / (2 * n)];
+                for q = 1:3
+                    Bcrit(:, r, q) = o.path.beta(:, find(vc(q, :) == min(vc(q, :)), 1, 'last'));
                 end
             case 'mic'
                 sann.Substream = r;
@@ -163,6 +182,10 @@ for m = 1:M
                'fit_time', ftime(m, :), 'censoring_rate', cr, 'data_check', data_check, 'N', N, ...
                'model', design);
     a.extra = extra(m, :);
+    if strcmp(methods{m}, 'lselo')
+        a.crit = {'ic9', 'bic', 'ebic'};
+        a.beta_crit = Bcrit;
+    end
     save(fullfile(out_dir, sprintf('%s_%s_arrays.mat', upper(methods{m}), c.tag)), '-struct', 'a', '-v7');
 end
 T = cell2table(vertcat(rows{:}), 'VariableNames', {'Method', 'Pcorr', 'MSE', 'FP', 'FN', 'Size', ...

@@ -2,20 +2,21 @@ function TableS15(mode)
 %TABLES15  Supplementary Table S15: every method with its tuning rule chosen separately in each
 %   setting of Tables 1-2 on pre-test data (Supplementary Section S3.11).
 %
-%   The same procedure is applied to SCED and to each competing method.  For SCED the tuned rule
-%   is the one of Tables 1-2 (RUN_MAIN_CELL: the same rule and the same estimates, checked here),
-%   and its own rule is the default rule (kappa <= 0.07, EBIC with xi = 1) fixed by the pilot
-%   study; for the competing methods the own rule is that of Tables 1-2.  A method's rules combine
-%   a value of its own fixed constant (five values, one of them the own rule's: SCED the
-%   upper limit of kappa, GSELO a factor of the theta grid, MIC a/n0, SELO tau, SCAD a, MCP gamma,
-%   ALASSO the exponent of the weights) with one of six criteria for its tuning parameter (EBIC
-%   with xi = 0, 0.25, 0.5, 0.75, 1 and the criterion (9); for MIC the corresponding penalty
-%   lambda0); LASSO has the six criteria only (TUNING_GRID).  In each of the 32 settings, every
-%   method's rules are compared on the same 200 pre-test data sets of that setting (substreams
-%   401-600 of the setting's stream, independent of the data sets of Tables 1-2 and of the pilot
-%   study); the rule with the largest Pcorr is chosen (TUNED_CHOICE: ties by the smaller FP + FN,
-%   then by the own rule's), and the method is run with that rule on the 200 data sets of Tables
-%   1-2.  The choice uses the true model of the setting on the pre-test data.
+%   The same procedure is applied to SCED and to each competing method. For SCED the tuned rule is
+%   the one of RUN_MAIN_CELL (Tables 1-2 with SCED_RULE=tuned: the same rule and the same estimates,
+%   checked here when those results exist), and its own rule is the default rule (kappa <= 0.07,
+%   EBIC with xi = 1) fixed by the pilot study; for the competing methods the own rule is that of
+%   Tables 1-2. A method's rules combine a value of its own fixed constant (five values, one of them
+%   the own rule's: SCED the upper limit of kappa, LSELO and GSELO a factor of the mu and theta
+%   grids, MIC a/n0, SELO tau, SCAD a, MCP gamma, ALASSO the exponent of the weights) with one of
+%   six criteria for its tuning parameter (EBIC with xi = 0, 0.25, 0.5, 0.75, 1 and the criterion
+%   (9); for MIC the corresponding penalty lambda0); LASSO has the six criteria only (TUNING_GRID).
+%   In each of the 32 settings, every method's rules
+%   are compared on the same 200 pre-test data sets of that setting (substreams 401-600 of the
+%   setting's stream, independent of the data sets of Tables 1-2 and of the pilot study); the rule
+%   with the largest Pcorr is chosen (TUNED_CHOICE: ties by the smaller FP + FN, then by the own
+%   rule's), and the method is run with that rule on the 200 data sets of Tables 1-2. The choice
+%   uses the true model of the setting on the pre-test data.
 %
 %   TableS15            writes output/tableS15_tuned.tex (Pcorr of every method with its own rule
 %                       (SCED: the default rule) and with the tuned rule, averaged over the 8 settings of each
@@ -41,7 +42,7 @@ C = load_cells(o.sim);
 C = C([C.cell] >= min(ids) & [C.cell] <= max(ids));
 [~, ord] = sortrows([double([C.case_])', -[C.n]', [C.p]', [C.rho]', [C.cr]']);
 C = C(ord);
-methods = paper_methods();                % SCED, GSELO, MIC, SELO, SCAD, MCP, ALASSO, LASSO
+methods = paper_methods();                % SCED, LSELO, GSELO, MIC, SELO, SCAD, MCP, ALASSO, LASSO
 M = numel(methods);
 nc = numel(C);
 P0 = nan(nc, M);  P1 = nan(nc, M);        % Pcorr with the own rule and with the tuned rule

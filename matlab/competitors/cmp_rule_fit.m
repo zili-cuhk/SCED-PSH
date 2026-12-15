@@ -4,7 +4,7 @@ function B = cmp_rule_fit(Z, F, method, h, crits, sann, sub)
 %   S15; the rules are those of TUNING_GRID).
 %
 %   B = CMP_RULE_FIT(Z, F, method, h, crits, sann, sub)
-%     method  'GSELO', 'MIC', 'SELO', 'SCAD', 'MCP', 'ALASSO' or 'LASSO'
+%     method  'LSELO', 'GSELO', 'MIC', 'SELO', 'SCAD', 'MCP', 'ALASSO' or 'LASSO'
 %     h       value of the method's constant (TUNING_GRID; ignored for LASSO)
 %     crits   positions of the criteria in TUNING_GRID (1-5: the EBIC with xi = 0, 0.25, 0.5,
 %             0.75, 1; 6: the criterion (9))
@@ -14,12 +14,12 @@ function B = cmp_rule_fit(Z, F, method, h, crits, sann, sub)
 %
 %   Each method is fitted as in RUN_COMPETITORS_CELL with its constant set to h: SELO with tau = h,
 %   SCAD with a = h, MCP with gamma = h, ALASSO with the weights 1/|init_j|^h (the initial
-%   estimate as there), GSELO on the authors' theta grid multiplied by h from SCED's initial value
-%   (SCED_INIT), MIC with a = h n0.  The path methods are fitted once, and the tuning parameter is
-%   chosen on the same path by each criterion (the first minimum as in CMP_FIT; GSELO: the last
-%   minimum as in CMP_GSELO).  MIC is fitted once for each criterion, with the lambda0 of
-%   TUNING_GRID.  With the constant and the criterion of Tables 1-2 the estimate is the one of
-%   RUN_COMPETITORS_CELL.
+%   estimate as there), GSELO on the authors' theta grid and LSELO on the mu grid of CMP_LSELO,
+%   each multiplied by h, from SCED's initial value (SCED_INIT), MIC with a = h n0.  The path
+%   methods are fitted once, and the tuning parameter is chosen on the same path by each criterion
+%   (the first minimum as in CMP_FIT; GSELO and LSELO: the last minimum as in CMP_GSELO and
+%   CMP_LSELO).  MIC is fitted once for each criterion, with the lambda0 of TUNING_GRID.  With the
+%   constant and the criterion of Tables 1-2 the estimate is the one of RUN_COMPETITORS_CELL.
 [n, p] = size(Z);
 R = tuning_grid(method);
 crits = crits(:)';
@@ -57,6 +57,17 @@ switch R.method
             v = crit_values(og.path.bic, hl, dfg, xi(q), n, p);
             k = find(v == min(v), 1, 'last');
             B(:, q) = og.path.beta(:, k);
+        end
+    case 'LSELO'
+        cfg = sced_default_cfg();
+        b0 = sced_init(Z, F, 'auto', cfg.init_ratio);
+        ol = cmp_lselo(Z, F, b0, struct('mu', h * R.mu0));
+        dfl = sum(ol.path.beta ~= 0, 1);
+        hl = ol.path.bic - dfl * log(n) / n;
+        for q = 1:K
+            v = crit_values(ol.path.bic, hl, dfl, xi(q), n, p);
+            k = find(v == min(v), 1, 'last');
+            B(:, q) = ol.path.beta(:, k);
         end
     case 'MIC'
         for q = 1:K

@@ -1,8 +1,8 @@
 function ok = repro_check()
 %REPRO_CHECK  Checks of the code before the full run (run_all.sh check; a few minutes):
-%   (1) TEST_SCED and (2) TEST_COMPETITORS: the Fine-Gray loss, SCED and the competing methods
-%       against reference values of an independent implementation, and internal consistency
-%       checks;
+%   (1) TEST_SCED, TEST_KKT, TEST_CERT and (2) TEST_COMPETITORS: the Fine-Gray loss, SCED, the
+%       KKT-calibrated threshold, the explicit ranges of Proposition 5 and the competing methods
+%       against reference values of an independent implementation, and internal consistency checks;
 %   (3) every display file in check mode (REPRO_SETUP('check')): 2 replications in cells 11, 12,
 %       21, 37, 38, 41, 42 and 45, the pilot study on 2 data sets, the threshold study of GSELO in its
 %       authors' code (Table S7), and the GSE5479 analyses on
@@ -26,6 +26,24 @@ catch err
     ok1 = false;
 end
 nfail = nfail + ~ok1;
+
+fprintf('\n==== (1b) test_kkt\n');
+try
+    ok1b = test_kkt();
+catch err
+    fprintf('ERROR %s\n', err.message);
+    ok1b = false;
+end
+nfail = nfail + ~ok1b;
+
+fprintf('\n==== (1c) test_cert\n');
+try
+    ok1c = test_cert();
+catch err
+    fprintf('ERROR %s\n', err.message);
+    ok1c = false;
+end
+nfail = nfail + ~ok1c;
 
 fprintf('\n==== (2) test_competitors\n');
 try

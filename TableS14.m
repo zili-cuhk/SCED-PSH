@@ -1,7 +1,7 @@
 function TableS14(mode)
 %TABLES14  Supplementary Table S14: three sandwich standard errors for the active coefficients
 %   beta_1, beta_2 and beta_6 in Case A (Supplementary Section S3.10), on the SCED fits of Table 3,
-%   with the rule chosen for each setting (RUN_MAIN_CELL; cells 13-16, 21-24, 29-32, 37-40 of
+%   with the default rule (RUN_SCED_CELL; REPRO_SETUP; cells 13-16, 21-24, 29-32, 37-40 of
 %   PAPER_CELLS, data from the PSH model, 200 replications):
 %     LQA    the curvature of the local quadratic approximation (the standard errors of Table 3)
 %     EE     the Jacobian of the penalized estimating equation
@@ -15,7 +15,7 @@ function TableS14(mode)
 %   TableS14            writes output/tableS14_sandwich.tex and .csv (every setting and coefficient)
 %   TableS14('check')   the same code on 2 replications of a few settings (results/check)
 %
-%   Computation: RUN_SE_CELL in the 16 settings of Case A (and RUN_MAIN_CELL if missing); a few
+%   Computation: RUN_SE_CELL in the 16 settings of Case A (and RUN_SCED_CELL if missing); a few
 %   minutes on one core.
 if nargin < 1, mode = ''; end
 addpath(genpath(fullfile(fileparts(mfilename('fullpath')), 'matlab')));

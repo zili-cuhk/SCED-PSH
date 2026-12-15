@@ -7,19 +7,23 @@ function TableS12(mode)
 %     EBIC  -l_n/n + df {log(n) + 2 log(p)}/(2n)          (eq. 10 with xi = 1, halved: SCED's
 %                                                          default rule)
 %   df = number of nonzero coefficients.  SCED uses its default candidate set (kappa <= 0.07).
-%   MIC has no tuning parameter and is left out.  Each method's own rule (EBIC for SCED, (9) for
-%   the others) reproduces its run with that rule (SCED: the default rule, RUN_SCED_CELL; the
-%   others: Tables 1-2); this is checked when those results are in results/.
+%   MIC has no tuning parameter and is left out.  LSELO is tuned by the three criteria on its mu
+%   path in its run of Tables 1-2 (RUN_COMPETITORS_CELL, beta_crit: the same data sets and path).
+%   Each method's own rule (EBIC for SCED, (9) for the others) reproduces its run with that rule
+%   (SCED: the default rule, RUN_SCED_CELL; the others: Tables 1-2); this is checked when those
+%   results are in results/.
 %
 %   TableS12            writes output/tableS12_common_criteria.tex and .csv (every setting)
 %   TableS12('check')   the same code on 2 replications of a few settings (results/check)
 %
-%   Computation: RUN_CRIT_CELL in the 32 settings of Tables 1-2; about 40 minutes on one core.
+%   Computation: RUN_CRIT_CELL in the 32 settings of Tables 1-2, about 40 minutes on one core, and
+%   LSELO's runs of Tables 1-2 (RUN_COMPETITORS_CELL).
 if nargin < 1, mode = ''; end
 addpath(genpath(fullfile(fileparts(mfilename('fullpath')), 'matlab')));
 o = repro_setup(mode);
 ids = paper_cell_ids('main');
 run_units(o, 'crit', ids);
+run_units(o, 'comp', ids);
 cdir = fullfile(o.sim, 'crit');
 d = dir(fullfile(cdir, 'cell*_crit.mat'));
 if isempty(d)
@@ -28,6 +32,31 @@ end
 R = cell(numel(d), 1);
 for k = 1:numel(d)
     R{k} = load(fullfile(d(k).folder, d(k).name));
+end
+% LSELO from its runs of Tables 1-2, placed after SCED as in Tables 1-2 (left out, with a warning,
+% unless it is available for every setting)
+L3 = cell(numel(R), 1);
+for k = 1:numel(R)
+    f = fullfile(o.sim, ['LSELO_' R{k}.tag '_arrays.mat']);
+    if exist(f, 'file') == 2
+        s = load(f);
+        if isfield(s, 'beta_crit') && size(s.beta_crit, 2) == size(R{k}.beta, 2)
+            L3{k} = s;
+        end
+    end
+end
+if all(~cellfun(@isempty, L3))
+    for k = 1:numel(R)
+        s = L3{k};
+        B = R{k}.beta;
+        R{k}.beta = cat(3, B(:, :, 1, :), reshape(s.beta_crit, size(B, 1), size(B, 2), 1, 3), ...
+                        B(:, :, 2:end, :));
+        R{k}.methods = [R{k}.methods(1), {'LSELO'}, R{k}.methods(2:end)];
+        d9 = s.beta_crit(:, :, 1) - s.beta_hat;                 % own rule (9) vs its run
+        R{k}.check_main = [R{k}.check_main(1); max(abs(d9(:))); R{k}.check_main(2:end)];
+    end
+else
+    warning('TableS12:lselo', 'LSELO results (beta_crit) missing for some settings; LSELO left out');
 end
 methods = R{1}.methods;
 crit = R{1}.crit;

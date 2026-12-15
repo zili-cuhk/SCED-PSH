@@ -11,9 +11,9 @@ function Figure3(mode)
 %   Figure3            writes output/figure3_large_p.pdf and .csv
 %   Figure3('check')   the same code on 2 replications, n = 300 and p = 100 only (results/check)
 %
-%   Computation: SCED with the tuning rule of each setting (RUN_MAIN_CELL, block-coordinate
-%   update) in cells 1-12 of PAPER_CELLS, shared with Tables S2, S4 and S16; about two hours from
-%   scratch on one core (the pre-test data included).
+%   Computation: SCED with its default rule (RUN_SCED_CELL, block-coordinate update; REPRO_SETUP)
+%   in cells 1-12 of PAPER_CELLS, shared with Tables S2, S4 and S16; about an hour from scratch on
+%   one core.
 if nargin < 1, mode = ''; end
 addpath(genpath(fullfile(fileparts(mfilename('fullpath')), 'matlab')));
 o = repro_setup(mode);

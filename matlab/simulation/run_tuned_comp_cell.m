@@ -1,5 +1,5 @@
 function res = run_tuned_comp_cell(id, out_dir, N, main_dir, subs)
-%RUN_TUNED_COMP_CELL  The seven competing methods, each with its tuning rule chosen separately for
+%RUN_TUNED_COMP_CELL  The eight competing methods, each with its tuning rule chosen separately for
 %   one setting of Tables 1-2 on that setting's pre-test data (Supplementary Section S3.11,
 %   Table S15), exactly as SCED in RUN_PRETEST_CELL, TUNED_RULES and RUN_TUNED_CELL.
 %
@@ -24,7 +24,8 @@ function res = run_tuned_comp_cell(id, out_dir, N, main_dir, subs)
 %   as there.  A saved pre-test file is reused: the pre-test arrays of a method are recomputed only
 %   when they were made by another version of the method's rules (the version numbers below;
 %   GSELO 3 = the authors' code with the threshold 2e-4, 2 = the crrp-type implementation of
-%   CMP_FIT, 1 = the authors' code with the threshold 1e-4), and the
+%   CMP_FIT, 1 = the authors' code with the threshold 1e-4); the arrays of a method that is not
+%   yet in the file (LSELO, added later) are computed and added to it, and the
 %   tuned fits are computed for the methods whose tuned file is missing or whose pre-test arrays
 %   were recomputed (all methods when every tuned file is present).
 %
@@ -40,7 +41,7 @@ c = paper_cells(id);
 if ~strcmp(c.schedule, 'full')
     error('run_tuned_comp_cell:cell', 'cell %d is not a setting of Tables 1-2.', id);
 end
-methods = {'GSELO', 'MIC', 'SELO', 'SCAD', 'MCP', 'ALASSO', 'LASSO'};
+methods = {'LSELO', 'GSELO', 'MIC', 'SELO', 'SCAD', 'MCP', 'ALASSO', 'LASSO'};
 M = numel(methods);
 pdir = fullfile(out_dir, 'pretest');
 tdir = fullfile(out_dir, 'tuned');
@@ -70,7 +71,8 @@ restore = onCleanup(@() RandStream.setGlobalStream(prev)); %#ok<NASGU>
 sann = RandStream('mrg32k3a', 'Seed', id + 1e6);
 
 % ------------------------------------------------------------------ pre-test
-ver = struct('GSELO', 3, 'MIC', 1, 'SELO', 1, 'SCAD', 1, 'MCP', 1, 'ALASSO', 1, 'LASSO', 1);
+ver = struct('LSELO', 1, 'GSELO', 3, 'MIC', 1, 'SELO', 1, 'SCAD', 1, 'MCP', 1, 'ALASSO', 1, ...
+             'LASSO', 1);
 fpre = fullfile(pdir, [c.tag '_pretest_comp.mat']);
 pre = [];
 if exist(fpre, 'file') == 2
@@ -126,6 +128,7 @@ if any(redo)
         end
     end
     for m = 1:M, pre.(['ver_' methods{m}]) = ver.(methods{m}); end
+    pre.methods = methods;
     pre = catstruct(pre, design);
     save(fpre, '-struct', 'pre', '-v7');
 end

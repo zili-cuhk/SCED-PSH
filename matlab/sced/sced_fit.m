@@ -29,7 +29,11 @@ function [beta, info] = sced_fit(Z, F, beta0, lam, kap, th, opt)
 %               sensitivity analysis (c) of the real data); [] (default): in the given order
 %
 %   info.iter, info.converged, info.kkt (largest KKT violation), info.loss = l(beta_hat),
-%   info.dense.
+%   info.dense, info.t (p x 1: the step parameter t of the last screening of each coordinate's
+%   block, so that coordinate j is zero exactly when |t_j*beta_tilde_j| <= lambda*kappa in the
+%   last sweep; SI_SCED), info.supp1 (p x 1 logical: the nonzero coefficients after the first
+%   sweep) and info.t1 (p x 1: the step parameter accepted in the first sweep for each coordinate's
+%   block; SCED_CALIB_THRESHOLD).
 %
 %   Remark.  psi''(0) = 2*(theta - kappa^2) > 0, so the penalty is convex on [0, gamma/sqrt(3)].
 %   A zero coefficient whose score exceeds lambda*kappa therefore moves to a tiny stationary
@@ -57,6 +61,9 @@ beta = beta0(:);
 eta = Z * beta;
 sZev = sum(Z(F.ev, :), 1)';
 tb = opt.t0 * ones(nb, 1);
+tlast = tb;                                          % t of the last screening of each block
+t1 = tb;                                             % t accepted in the first sweep
+supp1 = beta ~= 0;
 converged = false;
 dense = false;
 [f, v] = fg_core(eta, F);                            % loss and score vector at the current beta
@@ -97,8 +104,11 @@ for it = 1:opt.maxit
             end
             t = 2 * t;
         end
+        tlast(k) = t;
+        if it == 1, t1(k) = t; end
         tb(k) = max(t / 2, opt.t0);                     % let the step grow back
     end
+    if it == 1, supp1 = beta ~= 0; end
     if nnz(beta) > opt.df_max
         dense = true;
         break;
@@ -113,7 +123,14 @@ for it = 1:opt.maxit
     end
 end
 [f, kkt] = sced_kkt(Z, F, beta, eta, sZev, lam, kap, th, pen);
-info = struct('iter', it, 'converged', converged, 'kkt', kkt, 'loss', f, 'dense', dense);
+tco = zeros(p, 1);
+t1co = zeros(p, 1);
+for k = 1:nb
+    tco(blocks{k}(:)) = tlast(k);
+    t1co(blocks{k}(:)) = t1(k);
+end
+info = struct('iter', it, 'converged', converged, 'kkt', kkt, 'loss', f, 'dense', dense, ...
+              't', tco, 'supp1', supp1, 't1', t1co);
 end
 
 

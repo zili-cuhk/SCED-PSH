@@ -3,7 +3,9 @@ function ok = test_sced()
 %       ok = test_sced
 %   1. MATLAB vs. reference values computed by an independent Python implementation on three
 %      fixed data sets (folder test/): weights, loss, gradient, Hessian, MLE, SCED fits (full and
-%      block), BIC tuning, Fine-Gray sandwich, relaxed-LASSO initial value, tie handling.
+%      block), BIC tuning, Fine-Gray sandwich, relaxed-LASSO initial value, tie handling, the
+%      selective confidence intervals and p-values of SI_SCED, and the error-calibrated threshold
+%      of SCED_CALIB_THRESHOLD.
 %   2. Independent checks inside MATLAB: dense Fine-Gray loss with an explicit n x n IPCW weight
 %      matrix, Kaplan-Meier left limits, finite-difference gradient and Hessian, monotone
 %      descent of Q, KKT conditions at convergence.
@@ -104,6 +106,38 @@ Vo = fg_sandwich(Z(:, act), F, bo);
 nfail = nfail + check('Fine-Gray sandwich SE (oracle fit)', reld(sqrt(diag(Vo)), r1.oracle_se) < 1e-6, ...
                       sprintf('%.2e', reld(sqrt(diag(Vo)), r1.oracle_se)));
 
+% selective inference (SI_SCED) for a fixed SCED estimate with one false positive (kappa = 0.01):
+% (a) step parameters t = 1, every coefficient penalized; (b) unequal t and beta_1 unpenalized
+for v = {'si_a', 'si_b'}
+    rv = r1.(v{1});
+    o = si_sced(Z, F, r1.si_beta, lam, r1.si_kappa, rv.t, logical(rv.pen));
+    d1 = max([infd(o.W, rv.W), reld(o.se, rv.se), infd(o.naive_lo, rv.naive_lo), infd(o.naive_hi, rv.naive_hi)]);
+    nfail = nfail + check(sprintf('selective inference (%s): support, W, SE, naive limits', v{1}(end)), ...
+                          isequal(o.S(:), rv.S(:)) && d1 < 1e-6, sprintf('max diff %.2e', d1));
+    d2 = max([infd(o.vminus, rv.vminus), infd(o.vplus, rv.vplus), infd(o.lo, rv.lo), infd(o.hi, rv.hi), ...
+              infd(o.pval, rv.pval), infd(o.pval_naive, rv.pval_naive)]);
+    nfail = nfail + check(sprintf('selective inference (%s): truncation, intervals, p-values', v{1}(end)), ...
+                          d2 < 1e-5 && o.in_event == logical(rv.in_event), sprintf('max diff %.2e', d2));
+end
+[bsi, insi] = sced_fit(Z, F, bmle, lam, r1.si_kappa, r1.si_gamma ^ (-2));
+osi = si_sced(Z, F, bsi, lam, r1.si_kappa, insi.t);
+nfail = nfail + check('SCED fit and its step parameters satisfy the selection event', ...
+                      osi.in_event && isequal(osi.S(:), find(r1.si_beta ~= 0)) && all(insi.t >= 1), ...
+                      sprintf('support %s, t in [%g, %g]', mat2str(osi.S'), min(insi.t), max(insi.t)));
+
+% error-calibrated threshold (SCED_CALIB_THRESHOLD) with deterministic multipliers, and the first
+% sweep at this threshold, which removes exactly the coefficients with |b0_k| <= q at t = t0 = 1
+rc = r1.calib;
+Ec = sqrt(2) * sin(1 + 0.37 * (1:size(Z, 1))' + 1.91 * (1:rc.B));
+[kc, qc, ic] = sced_calib_threshold(Z, F, r1.mle(:), lam, rc.alpha, struct('E', Ec));
+dc = max([abs(qc - rc.q) / rc.q, abs(kc - rc.kappa) / rc.kappa, reld(ic.M(:), rc.maxima(:))]);
+nfail = nfail + check('calibrated threshold vs reference', ic.index == rc.index && dc < 1e-7, ...
+                      sprintf('relative difference %.2e', dc));
+[~, inc] = sced_fit(Z, F, r1.mle(:), lam, kc, r1.gamma ^ (-2), struct('maxit', 1));
+nfail = nfail + check('first sweep at the calibrated threshold: zero exactly when |b0_k| <= q', ...
+                      isequal(inc.supp1(:), abs(r1.mle(:)) > qc) && all(inc.t1 == 1), ...
+                      sprintf('support %s, step %g', mat2str(find(inc.supp1)'), max(inc.t1)));
+
 % ====================================================================== data set 2 (ties)
 fprintf('\n== data set 2 (same data, times rounded: heavy ties)\n');
 r2 = ref.data2;
@@ -197,6 +231,24 @@ end
 
 function d = reld(a, b)
 d = max(abs(a(:) - b(:)) ./ max(abs(b(:)), 1e-300));
+end
+
+function d = infd(a, b)
+% largest difference of two vectors that may hold infinite values (encoded as +-1e300 in the
+% reference file); Inf when the infinite entries differ
+a = dec_inf(a);  b = dec_inf(b);
+if numel(a) ~= numel(b) || ~isequal(isinf(a), isinf(b)) || ~isequal(a(isinf(a)), b(isinf(b)))
+    d = Inf;
+    return;
+end
+f = isfinite(a);
+if any(f), d = max(abs(a(f) - b(f))); else, d = 0; end
+end
+
+function y = dec_inf(x)
+y = x(:);
+big = abs(y) >= 1e299;
+y(big) = sign(y(big)) * Inf;
 end
 
 function out = ternary(c, a, b)

@@ -1,15 +1,15 @@
 function Figure6(mode)
-%FIGURE6  Figure 6 of the paper: computing time per data set of the eight methods over the first
+%FIGURE6  Figure 6 of the paper: computing time per data set of the nine methods over the first
 %   R = 100 replications, Case A, rho = 0.25, 25% censoring, (n, p) = (300, 10), (300, 40),
-%   (500, 10), (500, 40).  SCED's time (with the tuning rule of the setting, RUN_MAIN_CELL)
-%   includes its initial value and the fits on its (gamma, kappa) candidate set, not the pre-test
-%   that chose the rule; each competing method's time includes everything it needs (ALASSO and
-%   GSELO their initial values); one computational thread.
+%   (500, 10), (500, 40).  SCED's time (default rule, RUN_SCED_CELL; REPRO_SETUP) includes its
+%   initial value and the fits on its (gamma, kappa) candidate set; each competing method's time
+%   includes everything it needs (ALASSO, LSELO
+%   and GSELO their initial values); one computational thread.
 %
 %   Figure6            writes output/figure6_times.pdf and figure6_times.csv (medians)
 %   Figure6('check')   the same code on 2 replications, n = 300 only (results/check)
 %
-%   Computation: SCED and the seven competing methods in cells 37, 21, 29 and 13 of PAPER_CELLS,
+%   Computation: SCED and the eight competing methods in cells 37, 21, 29 and 13 of PAPER_CELLS,
 %   the runs of Table 1 (all 200 replications are computed, the first 100 are used); about 6
 %   minutes from scratch on one core.
 if nargin < 1, mode = ''; end

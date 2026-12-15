@@ -8,9 +8,9 @@ function TableS4(mode)
 %   TableS4            writes output/tableS4_selfreq_large_p.tex and .csv
 %   TableS4('check')   the same code on 2 replications, n = 300 and p = 100 only (results/check)
 %
-%   Computation: SCED with the tuning rule of each setting (RUN_MAIN_CELL, block-coordinate
-%   update) in cells 1-12 of PAPER_CELLS, shared with Figure 3 and Tables S2 and S16; about two
-%   hours from scratch on one core (the pre-test data included).
+%   Computation: SCED with its default rule (RUN_SCED_CELL, block-coordinate update; REPRO_SETUP)
+%   in cells 1-12 of PAPER_CELLS, shared with Figure 3 and Tables S2 and S16; about an hour from
+%   scratch on one core.
 if nargin < 1, mode = ''; end
 addpath(genpath(fullfile(fileparts(mfilename('fullpath')), 'matlab')));
 o = repro_setup(mode);

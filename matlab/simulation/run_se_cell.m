@@ -1,8 +1,8 @@
 function res = run_se_cell(id, out_dir, N, main_dir)
 %RUN_SE_CELL  Three sandwich standard errors for the SCED estimates of cell id of PAPER_CELLS
 %   (Supplementary Section S3.10, Table S14; data from the PSH model).  For the SCED fits of
-%   Tables 1-3, i.e. those of RUN_MAIN_CELL with the rule chosen for the setting
-%   (main_dir/<tag>_arrays.mat, which must exist), and the selected set S of each replication,
+%   Tables 1-3 (main_dir/<tag>_arrays.mat, which must exist: RUN_SCED_CELL with the default rule,
+%   or RUN_MAIN_CELL with SCED_RULE=tuned), and the selected set S of each replication,
 %   all with the IPCW correction of Fine and Gray (FG_SANDWICH):
 %     'lqa'    A = Hessian + lambda diag{psi'(|b_j|)/|b_j|}: curvature of the local quadratic
 %              approximation (the standard errors of Table 3; recomputed and checked)

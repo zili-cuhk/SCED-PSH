@@ -1,16 +1,16 @@
 function TableS16(mode)
-%TABLES16  Supplementary Table S16: selection results of SCED and the seven competing methods in
+%TABLES16  Supplementary Table S16: selection results of SCED and the eight competing methods in
 %   the larger-dimensional settings (Cases A and B; rho = 0.25; censoring rate 45%; n = 300 with
 %   p = 100, 200, 400 and n = 500 with p = 200, 400, 600; 200 replications): Pcorr (%), MSE, FP,
 %   FN and Size, as in Tables 1-2.  Every method is applied as in Tables 1-2 (Section 3.1): SCED
-%   with the tuning rule of each setting chosen on its pre-test data (RUN_MAIN_CELL) and the
-%   block-coordinate schedule, as in Figure 3 and Tables S2 and S4; GSELO is fitted here by
-%   coordinate descent (RUN_COMPETITORS_CELL).
+%   with its default rule (RUN_SCED_CELL; REPRO_SETUP) and the block-coordinate schedule, as in
+%   Figure 3 and Tables S2 and S4; GSELO is fitted here by coordinate descent
+%   (RUN_COMPETITORS_CELL).
 %
 %   TableS16            writes output/tableS16_selection_large_p.tex and .csv
 %   TableS16('check')   the same code on 2 replications of a few settings (results/check)
 %
-%   Computation: SCED (RUN_MAIN_CELL, shared with Figure 3 and Tables S2 and S4) and the competing
+%   Computation: SCED (RUN_SCED_CELL, shared with Figure 3 and Tables S2 and S4) and the competing
 %   methods (RUN_COMPETITORS_CELL, one method at a time) in cells 1-12 of PAPER_CELLS (data from
 %   the PSH model), each saved in results/psh when finished and not recomputed.  The competing
 %   methods take about a day on one core, most of it MIC, whose BFGS step uses finite-difference

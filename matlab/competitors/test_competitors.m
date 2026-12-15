@@ -2,8 +2,10 @@ function ok = test_competitors(sced_dir)
 %TEST_COMPETITORS  Checks of the comparator code against reference values computed by an
 %   independent Python implementation (test/comp_testref.json), on test data sets 1 (n = 200,
 %   p = 10) and 3 (n = 200, p = 40) of TEST_SCED, then a 2-replication run of simulation cell 37.
-%   Methods: LASSO, ALASSO, SCAD, MCP, SELO, GSELO (lambda paths), MIC (optimizer), and GSELO as in
-%   its authors' code (CMP_GSELO: initial value and theta path; Supplementary Table S7).
+%   Methods: LASSO, ALASSO, SCAD, MCP, SELO, GSELO (lambda paths), MIC (optimizer), GSELO as in
+%   its authors' code (CMP_GSELO: initial value and theta path; Supplementary Table S7), and LSELO
+%   as in its authors' code (CMP_LSELO: mu path), and the debiased intervals of Hou, Bradic and Xu
+%   (HBX_DEBIAS, data set 1).
 %   sced_dir (optional): SCED results folder (results/), to confirm that the
 %   comparators are run on the same data sets as SCED.
 %   Every check is run even when an earlier one fails; errors are reported as failures.
@@ -181,6 +183,56 @@ for key = {'data1', 'data3'}
             end
             nfail = nfail + report(name, good, sprintf('thresholds %s: %s selected, %.1e', ...
                 mat2str(tl), mat2str(sum(o2.beta_thr ~= 0, 1)), dmax));
+        catch err
+            nfail = nfail + report(name, false, err_text(err));
+        end
+    end
+    % LSELO in its authors' code (CMP_LSELO): the whole mu path from the initial value of the GSELO
+    % reference (SCED's initial value); the criterion can be flat to rounding along the path, as
+    % for GSELO
+    if isfield(R, 'hbx')
+        rh = R.hbx;
+        name = 'debiased intervals (Hou, Bradic and Xu) vs reference';
+        try
+            t = tic;
+            fo = mod((0:n-1)', 10) + 1;
+            o = hbx_debias(X, D, I, Z, fo, fo);
+            el = toc(t);
+            dl = max(abs(o.b_lasso - rh.b_lasso(:)));
+            db = max(abs(o.b - rh.b(:)));
+            ds = max(abs(o.se - rh.se(:)) ./ rh.se(:));
+            dn = max(abs(o.lam_node - rh.lam_node(:)) ./ rh.lam_node(:));
+            good = abs(o.mu - rh.mu) < 1e-12 * rh.mu && dl < 1e-6 && db < 1e-6 && ds < 1e-6 && dn < 1e-9;
+            nfail = nfail + report(name, good, sprintf('lasso %.1e, b %.1e, SE %.1e (relative), nodewise lambda %.1e, %.2f s', ...
+                dl, db, ds, dn, el));
+        catch err
+            nfail = nfail + report(name, false, err_text(err));
+        end
+    end
+    if isfield(R, 'lselo')
+        rl = R.lselo;
+        name = 'LSELO mu path vs reference';
+        try
+            t = tic;
+            o = cmp_lselo(Z, F, rl.init(:));
+            el = toc(t);
+            Pt = rl.path';
+            if size(Pt, 1) ~= p, Pt = Pt'; end
+            dpath = max(abs(o.path.beta(:) - Pt(:)));
+            dbic = max(abs(o.path.bic(:) - rl.bic(:)));
+            debic = max(abs(o.path.ebic(:) - rl.ebic(:)));
+            good = numel(o.path.mu) == numel(rl.mu) && isequal(o.path.mu(:), rl.mu(:)) && ...
+                   dpath < 1e-8 && dbic < 1e-10 && debic < 1e-10 && ...
+                   abs(o.path.bic(o.k) - min(rl.bic)) < 1e-10 && ...
+                   abs(o.path.ebic(o.k_ebic) - min(rl.ebic)) < 1e-10 && ...
+                   isequal(find(o.beta ~= 0), find(rl.beta(:) ~= 0)) && ...
+                   isequal(find(o.beta_ebic ~= 0), find(rl.beta_ebic(:) ~= 0)) && ...
+                   max(abs(o.beta - Pt(:, o.k))) < 1e-8 && ...
+                   max(abs(o.beta_ebic - Pt(:, o.k_ebic))) < 1e-8 && all(o.path.converged);
+            nfail = nfail + report(name, good, sprintf(['beta %.1e, IC %.1e, EBIC %.1e, ' ...
+                'support %s (ref %s), mu %d (ref %d), %d iter. (ref %d), %.2f s'], ...
+                dpath, dbic, debic, mat2str(find(o.beta ~= 0)'), mat2str(find(rl.beta(:) ~= 0)'), ...
+                o.lambda, rl.mu(rl.k), sum(o.path.iter), sum(rl.iter), el));
         catch err
             nfail = nfail + report(name, false, err_text(err));
         end

@@ -1,7 +1,7 @@
 #!/bin/bash
 # Reproduces the tables and figures of the paper (MATLAB R2021a or later; macOS or Linux).
 #
-# Every table and figure has its own MATLAB file in this folder (Figure1.m, ..., TableS16.m; see
+# Every table and figure has its own MATLAB file in this folder (Figure1.m, ..., FigureS1.m; see
 # README.md).  Each computes the results it needs that are not yet saved in results/ and writes
 # the display to output/.  This script runs them from a shell:
 #
@@ -14,7 +14,7 @@
 #   bash run_all.sh stop         stop the MATLAB processes of the run (it resumes where it stopped)
 #   bash run_all.sh displays     every display file now, in the foreground (computations missing
 #                                in results/ are done first, in this one process)
-#   bash run_all.sh Table1       one display file (Figure1, ..., TableS16), in the foreground;
+#   bash run_all.sh Table1       one display file (Figure1, ..., FigureS1), in the foreground;
 #                                bash run_all.sh Table1 check runs it in check mode
 #
 # Tables 4 and S8-S10 (Section 4) need the public GSE5479 files in data/GSE5479 (README.md).

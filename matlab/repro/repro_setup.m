@@ -16,8 +16,9 @@ function o = repro_setup(mode, design)
 %                             <root>/results/check/results, displays in <root>/results/check/output
 %
 %   SCED's tuning rule in the simulations is an option, the environment variable SCED_RULE:
-%   'tuned' (the default: the rule chosen for each setting on its pre-test data, as in the paper)
-%   or 'default' (kappa <= 0.07, EBIC with xi = 1; displays in <root>/output/default_rule).
+%   'default' (the default and the paper: kappa <= 0.07, EBIC with xi = 1, fixed by the pilot
+%   study) or 'tuned' (the rule chosen for each setting on its own pre-test data, which uses the
+%   true model there; displays in <root>/output/tuned_rule).
 %
 %   Fields: root, check, data (folder of the GSE5479 files, <root>/data/GSE5479), res, out,
 %   design, sim (folder of the simulation results of the design, <res>/<design>), N
@@ -32,7 +33,7 @@ if ~(ischar(design) || isstring(design)) || ~any(strcmpi(design, {'psh', 'csh'})
     error('repro_setup:design', 'The design must be ''psh'' or ''csh''.');
 end
 rule = lower(strtrim(getenv('SCED_RULE')));
-if isempty(rule), rule = 'tuned'; end
+if isempty(rule), rule = 'default'; end
 if ~any(strcmp(rule, {'tuned', 'default'}))
     error('repro_setup:rule', 'SCED_RULE must be ''tuned'' or ''default''.');
 end
@@ -61,10 +62,10 @@ o.rule = rule;                       % SCED's fits in the simulations: o.main; s
 if strcmp(rule, 'tuned')
     o.main = fullfile(o.sim, 'main');
     o.se = fullfile(o.sim, 'se');
+    o.out = fullfile(o.out, 'tuned_rule');
 else
     o.main = o.sim;
     o.se = fullfile(o.sim, 'se_default');
-    o.out = fullfile(o.out, 'default_rule');
 end
 if ~exist(o.res, 'dir'), mkdir(o.res); end
 if ~exist(o.sim, 'dir'), mkdir(o.sim); end

@@ -8,7 +8,7 @@ function Table3(mode)
 %                     selection frequencies, Table S3)
 %   Table3('check')   the same code on 2 replications of a few settings (results/check)
 %
-%   Computation: SCED with the tuning rule of each setting (RUN_MAIN_CELL) in the 16 settings of
+%   Computation: SCED with its default rule (RUN_SCED_CELL; REPRO_SETUP) in the 16 settings of
 %   Case A; about 10 minutes from scratch.
 if nargin < 1, mode = ''; end
 addpath(genpath(fullfile(fileparts(mfilename('fullpath')), 'matlab')));
