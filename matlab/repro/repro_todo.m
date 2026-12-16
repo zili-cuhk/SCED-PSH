@@ -20,11 +20,12 @@ function repro_todo(file)
 %   rule chosen separately in each of cells 13-44 on the same pre-test data (Table S15: the
 %   competing methods in the 'ctun' units; SCED in the 'pre' units, then the 'tun' units), and
 %   selective inference after SCED with the default rule in cells 13-44 ('si'; Tables S17-S18),
-%   the design effect of the score in cells 13-44 ('deff'; Table S19), and SCED with the
-%   error-calibrated threshold in cells 13-44 ('cal'; Tables S20-S21), the debiased intervals of
-%   Hou, Bradic and Xu in cells 13-44 ('dbx'; Table S22), and SCED with the KKT-calibrated threshold
-%   and curvature steps in cells 1-44 ('kkt'; Tables S23-S25), and the explicit ranges of gamma and
-%   kappa of Proposition 5 in cells 1-44 ('cert'; Tables S26-S27).
+%   SCED with the error-calibrated threshold in cells 13-44 ('cal'; Tables S19-S20), the debiased
+%   intervals of Hou, Bradic and Xu in cells 13-44 ('dbx'; Table S21), SCED with the
+%   KKT-calibrated threshold and curvature steps in cells 1-44 ('kkt'; Tables S22-S24), the
+%   explicit ranges of gamma and kappa of Proposition 5 in cells 1-44 ('cert'), and the selection
+%   event at the true model, the line search and the certified solution in cells 1-44 ('rev'; with
+%   'cert', the fit diagnostics of Supplementary Section S3.17, FITDIAGNOSTICS).
 o = repro_setup();
 c = repro_setup('', 'csh');
 S = gse5479_settings();
@@ -40,6 +41,7 @@ L = add_units(L, o, 'main', 1:12);
 L = add_units(L, o, 'comp', 1:12);
 L = add_units(L, o, 'kkt', 1:12);
 L = add_units(L, o, 'cert', 1:12);
+L = add_units(L, o, 'rev', 1:12);
 L = add_units(L, c, 'pilot', 1:12);
 if gse, L = add_units(L, o, 'boot', 1:ceil(o.B / S.chunk)); end
 L = add_units(L, o, 'comp', 13:28);
@@ -59,11 +61,11 @@ L = add_units(L, o, 'tun', paper_cell_ids('main'));
 L = add_units(L, o, 'main', paper_cell_ids('main'));
 L = add_units(L, c, 'main', paper_cell_ids('csh'));
 L = add_units(L, o, 'si', paper_cell_ids('main'));
-L = add_units(L, o, 'deff', paper_cell_ids('main'));
 L = add_units(L, o, 'cal', paper_cell_ids('main'));
 L = add_units(L, o, 'dbx', paper_cell_ids('main'));
 L = add_units(L, o, 'kkt', paper_cell_ids('main'));
 L = add_units(L, o, 'cert', paper_cell_ids('main'));
+L = add_units(L, o, 'rev', paper_cell_ids('main'));
 fid = fopen(file, 'w');
 if ~isempty(L), fprintf(fid, '%s\n', L{:}); end
 fclose(fid);
@@ -75,8 +77,8 @@ end
 
 
 function L = add_units(L, o, kind, ids)
-sim = any(strcmp(kind, {'sced', 'main', 'comp', 'pilot', 'thr', 'crit', 'lam', 'se', 'pre', 'tun', 'ctun', 'si', 'deff', 'cal', 'dbx', 'kkt', ...
-                        'cert'}));
+sim = any(strcmp(kind, {'sced', 'main', 'comp', 'pilot', 'thr', 'crit', 'lam', 'se', 'pre', 'tun', 'ctun', 'si', 'cal', 'dbx', 'kkt', ...
+                        'cert', 'rev'}));
 for id = ids
     if ~unit_done(o, kind, id)
         if sim

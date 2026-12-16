@@ -1,6 +1,6 @@
 # SCED-PSH
 
-MATLAB code that reproduces the tables and figures of
+MATLAB and R code that reproduces the tables and figures of
 
 > Juan Liu, Zili Liu and Hong Wang. *Variable Selection via Smoothly Clipped Elastic Deviation
 > Penalization for High-Dimensional Proportional Subdistribution Hazards Models.*
@@ -20,18 +20,24 @@ simulations and for the GSE5479 data. A rule chosen for each simulation setting 
 (which uses the true model there) is an option and part of Table S15 (below). The competing
 methods choose their tuning parameters by the criterion (9), −ℓₙ(β̂)/n + df · log(n)/n
 (`matlab/sced/sced_ic.m`). Selective confidence intervals and p-values for the selected
-coefficients, conditional on the selection event of SCED's KKT screening, are given by
-`matlab/sced/si_sced.m` (Tables 4 and S17).
+coefficients, conditional on the selection event of SCED's KKT screening with (γ, κ) treated as
+fixed, are given by `matlab/sced/si_sced.m` (Table S17; for the GSE5479 data the fixed-pair screen
+of Table 4).
+
+The simulation of Supplementary Section S3.18 (selection and coverage under fixed tuning) is
+`FixedR.m`, and Tables S25–S28 (Supplementary Sections S3.19–S3.21) are computed by the R programs
+in `R/`.
 
 ## Requirements
 
 MATLAB R2021a or later; no toolboxes. The shell script `run_all.sh` (optional) runs on macOS or
-Linux.
+Linux. Tables S25–S28: R (base R only; the paper used R 4.4.2), Python 3.10 or later for
+`R/export_tables.py`, and a POSIX shell.
 
 ## One file per table and figure
 
-Every table and figure of the paper has its own file in this folder. Run it in MATLAB with this
-folder as the current folder,
+Every table and figure of the paper computed in MATLAB has its own file in this folder. Run it in
+MATLAB with this folder as the current folder,
 
 ```
 >> Table1
@@ -55,9 +61,9 @@ few settings, in `results/check/`), in a minute or two.
 | Table 3: estimation, Case A | `Table3.m` | SCED with the default rule, 16 settings of Case A | 10 min | `table3_estimation_caseA.tex/.csv` |
 | Figure 3: larger dimensions | `Figure3.m` | SCED with the default rule, 12 settings with p = 100 to 600 | 1 h | `figure3_large_p.pdf/.csv` |
 | Figure 4: paths over γ | `Figure4.m` | SCED paths, 2 settings | 1 min | `figure4_paths_gamma.pdf` |
-| Figure 5: paths over κ | `Figure5.m` | as Figure 4 | 1 min | `figure5_paths_kappa.pdf` |
+| Figure 5: paths over κ | `Figure5.m` | as Figure 4 | 2 min | `figure5_paths_kappa.pdf`, `figure45_paths_summary.csv` |
 | Figure 6: computing times | `Figure6.m` | SCED and the competing methods, 4 settings of Table 1 | 10 min | `figure6_times.pdf/.csv` |
-| Table 4: GSE5479 data | `Table4.m` | main analysis of Section 4 and its selective inference | 2 min | `table4_gse5479.tex/.csv` |
+| Table 4: GSE5479 data | `Table4.m` | main analysis of Section 4 and its fixed-pair screen | 2 min | `table4_gse5479.tex/.csv` |
 | Table S2: estimation, larger dimensions | `TableS2.m` | as Figure 3 | 1 h | `tableS2_estimation_large_p.tex/.csv` |
 | Table S3: selection frequencies, Case A | `TableS3.m` | SCED with the default rule, 32 settings of Tables 1–2 | 15 min | `tableS3_selfreq_caseA.tex/.csv` |
 | Table S4: selection frequencies, larger dimensions | `TableS4.m` | as Figure 3 | 1 h | `tableS4_selfreq_large_p.tex/.csv` |
@@ -74,20 +80,24 @@ few settings, in `results/check/`), in a minute or two.
 | Table S16: selection, larger-dimensional settings, nine methods | `TableS16.m` | SCED (shared with Figure 3 and Tables S2, S4) and the eight competing methods, 12 settings with p = 100 to 600 | about a day (mostly MIC) | `tableS16_selection_large_p.tex/.csv` |
 | Table S17: selective inference after SCED | `TableS17.m` | naive and selective 95% intervals for the coefficients selected by SCED (default rule), 32 settings of Tables 1–2 | 15 min | `tableS17_selective_inference.tex/.csv` |
 | Table S18: support after the first sweep; selected sets of the largest initial coefficients | `TableS18.m` | the runs of Table S17, and LSELO and GSELO of Tables 1–2 | seconds | `tableS18_selection_course.tex/.csv` |
-| Table S19: design effects and overfitting by the criterion (9), the BIC and the EBIC | `TableS19.m` | one large sample per setting, and the runs of Table S12, 32 settings | 5 min | `tableS19_design_effect.tex/.csv` |
-| Table S20: selection with the error-calibrated threshold (Proposition 3) | `TableS20.m` | SCED with the calibrated threshold, alpha = 0.05 and 0.2, on the data sets of Tables 1–2, 32 settings | 1–2 h | `tableS20_calibrated_selection.tex/.csv` |
-| Table S21: selective inference after the calibrated threshold | `TableS21.m` | as Table S20, and the runs of Table S17 | seconds after Table S20 | `tableS21_calibrated_inference.tex/.csv` |
-| Table S22: debiased intervals of Hou, Bradic and Xu (2019) and selective intervals | `TableS22.m` | the debiased intervals for every coefficient on the data sets of Tables 1–2, 32 settings, and the runs of Table S17 | 2–4 h | `tableS22_debiased.tex/.csv` |
-| Table S23: selection with the KKT-calibrated threshold, larger dimensions (Proposition 4) | `TableS23.m` | SCED with the KKT-calibrated threshold and curvature steps, alpha = 0.05 and 0.2, and the same threshold with the common step, on the data sets of Figure 3, 12 settings | several hours | `tableS23_kkt_selection.tex/.csv` |
-| Table S24: selective inference after the KKT-calibrated threshold, larger dimensions | `TableS24.m` | as Table S23 (also the default rule's intervals) | seconds after Table S23 | `tableS24_kkt_inference.tex/.csv` |
-| Table S25: the KKT-calibrated threshold in the settings of Tables 1–2 | `TableS25.m` | as Table S23 on the data sets of Tables 1–2, 32 settings, and the runs of Table S20 | about 1 h | `tableS25_kkt_main.tex/.csv`, `tableS25_kkt_main_totals.csv` |
-| Table S26: explicit ranges of γ and κ in the settings of Tables 1–2 (Proposition 5) | `TableS26.m` | the window of κ for every γ of the candidate set and the largest γ, for the true active set, on the data sets of Tables 1–2, 32 settings; compared with the pairs of the default rule and of Table S25 | a few minutes after Table S25 | `tableS26_ranges_main.tex/.csv`, `_totals.csv`, `_pooled.csv` |
-| Table S27: explicit ranges of γ and κ, larger dimensions | `TableS27.m` | as Table S26 on the data sets of Figure 3, 12 settings, and the runs of Table S23 | a few minutes after Table S23 | `tableS27_ranges_large.tex/.csv`, `_totals.csv`, `_pooled.csv` |
+| Table S19: selection with the error-calibrated threshold (Proposition 3) | `TableS19.m` | SCED with the calibrated threshold, alpha = 0.05 and 0.2, on the data sets of Tables 1–2, 32 settings | 1–2 h | `tableS19_calibrated_selection.tex/.csv` |
+| Table S20: selective inference after the calibrated threshold | `TableS20.m` | as Table S19, and the runs of Table S17 | seconds after Table S19 | `tableS20_calibrated_inference.tex/.csv` |
+| Table S21: debiased intervals of Hou, Bradic and Xu (2019) and selective intervals | `TableS21.m` | the debiased intervals for every coefficient on the data sets of Tables 1–2, 32 settings, and the runs of Table S17 | 2–4 h | `tableS21_debiased.tex/.csv` |
+| Table S22: selection with the KKT-calibrated threshold, larger dimensions (Proposition 4) | `TableS22.m` | SCED with the KKT-calibrated threshold and curvature steps, alpha = 0.05 and 0.2, and the same threshold with the common step, on the data sets of Figure 3, 12 settings | several hours | `tableS22_kkt_selection.tex/.csv` |
+| Table S23: selective inference after the KKT-calibrated threshold, larger dimensions | `TableS23.m` | as Table S22 (also the default rule's intervals) | seconds after Table S22 | `tableS23_kkt_inference.tex/.csv` |
+| Table S24: the KKT-calibrated threshold in the settings of Tables 1–2 | `TableS24.m` | as Table S22 on the data sets of Tables 1–2, 32 settings, and the runs of Table S19 | about 1 h | `tableS24_kkt_main.tex/.csv`, `tableS24_kkt_main_totals.csv` |
+| Tables S25–S28: coverage conditional on screening paths, independent validation, sample splitting and reuse of the full sample (Sections S3.19–S3.21) | `R/run_R.sh`, `R/export_tables.py` | the R programs in `R/` (below); 42,000 simulated data sets | about 12 min | `R/Run.<name>/S25.csv`, …, `S28.csv` |
+| Section S3.12: selective intervals with an infinite limit (also Sections S3.14 and S3.16) | `InversionCheck.m` | the fits concerned, from the runs of Tables S17 and S19–S24 | a minute | `inversion_check.csv`, `inversion_check_summary.csv` |
+| Section S3.17: initialization, size limits and numerical stopping | `FitDiagnostics.m` | SCED refitted at the 20 pairs of the candidate set on the data sets and initial values of Tables 1–2 and Figure 3, 44 settings, with the explicit ranges of Proposition 5 for the true active set | about as long as SCED in Tables 1–2 and Figure 3 (1–1.5 h) | `fit_diagnostics.tex/.csv`, `_totals.csv`, `_outside.csv`, `_fp.csv` |
+| Section S3.18: selection and coverage under fixed tuning | `FixedR.m` | SCED at a prespecified signed model with fixed tuning, 6 settings (below) | a few minutes | `output/fixedR/fixedR_summary.csv`, `fixedR_table.tex` |
 | Figure S1: one-coordinate thresholding rules of SCED and LSELO (Proposition 1) | `FigureS1.m` | none (`matlab/sced/thr_rule.m`) | seconds | `figureS1_thresholding.pdf` |
 
-Times are for one MATLAB process on a recent laptop when nothing is in `results/` yet; a
-computation shared with a display run before takes no time. Tables S1 and S5 describe the methods
-and contain no computed results. Tables 4 and S8–S10 need the GSE5479 files (below).
+Times are for one MATLAB process (one R process for Tables S25–S28) on a recent laptop when
+nothing is in `results/` yet; a computation shared with a display run before takes no time.
+Tables S1 and S5 describe the methods and contain no computed results. Tables 4 and S8–S10 need
+the GSE5479 files (below). `InversionCheck.m` and `FitDiagnostics.m` write no table of the paper:
+they give the numbers quoted in Supplementary Sections S3.12 and S3.17. Table 5 and Supplementary
+Section S6.1 are not computed by this repository (below).
 
 ### Running everything
 
@@ -97,6 +107,9 @@ bash run_all.sh            # in the background: the computations not yet in resu
                            # MATLAB processes, then every display file
 bash run_all.sh status     # progress
 bash run_all.sh Table1     # one display file, in the foreground
+bash run_all.sh FixedR     # Supplementary Section S3.18 (a few minutes)
+sh R/run_R.sh              # Tables S25-S28 in R (about 12 minutes), then
+python3 R/export_tables.py R/Run.<name>
 ```
 
 The full run computes in parallel MATLAB processes (their number is chosen from the cores and
@@ -126,11 +139,14 @@ event; 183 censored; time: the progression-free survival time of Dyrskjøt et al
 The 1381 features of the processed data include the blank spots (SEQ1379–SEQ1390, two rows each)
 and the LNA control probes (SEQ1046–SEQ1061) of GEO platform GPL4060; these 40 features are removed,
 leaving 1341 probes. SCED is applied to the standardized probes with age, sex, stage, grade and
-BCG/MMC instillation as unpenalized covariates (block-coordinate update with cyclic order as in the
-simulations with larger p, EBIC with ξ = 1 on the default candidate set, κ ≤ 0.07), and the
-Fine–Gray model is refitted with the clinical covariates and the selected probes (sandwich standard
-errors; p-values not adjusted for the selection), with selective 95% intervals and p-values
-conditional on SCED's selection (`Table4.m`, `matlab/realdata/gse5479_si.m`). `TableS8.m` repeats the selection with deaths without
+BCG/MMC instillation as unpenalized covariates (relaxed lasso start, blocks of ten covariates
+visited in a fixed order as in the simulations with larger p, λ = log(n₀) = log(117), EBIC with
+ξ = 1 on the default candidate set, κ ≤ 0.07), and the Fine–Gray model is refitted with the
+clinical covariates and the selected probes (sandwich standard errors and Wald p-values, not
+adjusted for the selection). The last two columns of Table 4 are the fixed-pair screen: nominal
+95% screening intervals and p-values from the selection event (12)–(13) at the winning pair
+(γ̂, κ̂), treated as fixed. They do not account for the search over the pairs and are exploratory
+(`Table4.m`, `matlab/realdata/gse5479_si.m`). `TableS8.m` repeats the selection with deaths without
 progression dated at the death, with age as the only unpenalized covariate, and with the blocks
 visited in a random order, each also with κ extended to the other values of the pilot grid, 0.10,
 0.15 and 0.20 (the pilot study chose κ ≤ 0.07 because these values gave more false negatives).
@@ -253,7 +269,7 @@ substream r of an `mrg32k3a` random stream with seed c, so every replication can
 own, and SCED and the competing methods are applied to the same data sets (this is checked when
 both are run).
 
-## Selective inference after SCED, and the design effect (Tables 4, S17, S18 and S19)
+## Selective inference after SCED (Tables 4, S17 and S18)
 
 In the last sweep of Algorithm 1 a penalized coefficient is zero exactly when
 |tⱼ β̃ⱼ| ≤ λκ, β̃ = β̂ − ∇ℓ(β̂)/t, so the selected set S with its signs s is the event
@@ -271,18 +287,10 @@ selected set contains the true active set, otherwise the coefficients of the PSH
 with the selected covariates in one large sample of 10⁵ subjects). The same runs record the
 support after the first sweep, and `TableS18.m` reports how often it is the final support and how
 often the sets selected by SCED, LSELO and GSELO are the covariates with the largest initial
-coefficients. Table 4 adds the selective intervals and p-values for the GSE5479 data
-(`matlab/realdata/gse5479_si.m`).
+coefficients. Table 4 gives the same intervals and p-values for the GSE5479 data at the winning
+pair (the fixed-pair screen; `matlab/realdata/gse5479_si.m`).
 
-`TableS19.m` explains why the BIC overfits: adding an inactive covariate j to the true model lowers
-−2ℓₙ by about λⱼχ²₁, where λⱼ = B_{jj|S}/A_{jj|S} is the design effect of its IPCW score adjusted
-for the true active set S; a criterion with cost c per covariate thus overfits with probability
-about P(maxⱼ λⱼχ²₁ > c), c = 2 log n for (9), log n for the BIC and log n + 2 log p for the EBIC
-(computed with the correlations of the scores in one large sample per setting,
-`matlab/simulation/run_deff_cell.m`), which the table compares with the overfitting of SCED tuned
-by each criterion in Table S12.
-
-## The error-calibrated thresholds, the explicit ranges, the debiased intervals and the thresholding rules (Tables S20–S27, Figure S1)
+## The error-calibrated thresholds, the debiased intervals, the explicit ranges and the fit diagnostics (Tables S19–S24, Supplementary Sections S3.12 and S3.17, Figure S1)
 
 The screening step sets a coefficient to zero when |t β̃ⱼ| ≤ λκ, so κ alone sets the threshold.
 `matlab/sced/sced_calib_threshold.m` calibrates it to an error rate α: λκ = t₀q, where q is the
@@ -293,7 +301,7 @@ the IPCW score contributions at b₀). The first sweep from b₀ then removes co
 (Proposition 3). γ is chosen by EBIC with κ fixed. `matlab/simulation/run_calib_cell.m` applies
 this rule with α = 0.05 and 0.2 to the data sets and initial values of Tables 1–2 (multipliers
 from a private stream, seed cell + 4·10⁶, substream r) and computes the selective intervals of
-the selected model; `TableS20.m` compares the selection with the default rule and `TableS21.m` the
+the selected model; `TableS19.m` compares the selection with the default rule and `TableS20.m` the
 coverage of the selective intervals for the false positives. `SCED_FIT` returns the step parameter
 accepted in the first sweep (info.t1), which the tables check against t₀ = 1.
 
@@ -304,7 +312,7 @@ Uᵢ = ∫{Zᵢ − Z̄(t)}dNᵢ(t) for the inverse information, the one-step co
 at the corrected estimate; both tuning parameters are chosen by 10-fold cross-validation, as in
 their data analysis (cross-validated log pseudo-likelihood for the lasso, squared error for the
 nodewise lasso). `matlab/simulation/run_debias_cell.m` applies it to the data sets of Tables 1–2
-(folds from a private stream, seed cell + 5·10⁶, substream r), and `TableS22.m` compares it with
+(folds from a private stream, seed cell + 5·10⁶, substream r), and `TableS21.m` compares it with
 the selective intervals of SCED.
 
 The rule of Proposition 3 needs the unpenalized estimate, so p ≤ n₁. `matlab/sced/sced_kkt_threshold.m`
@@ -321,8 +329,8 @@ conditions compare the same quantity with λκ. `matlab/simulation/run_kkt_cell.
 with α = 0.05 and 0.2 to the data sets and initial values of Figure 3 (cells 1–12) and of
 Tables 1–2 (multipliers from a private stream, seed cell + 6·10⁶, substream r), with γ by EBIC, and
 also the same threshold with the common step, and computes the selective intervals after the
-default rule and after the new rule; `TableS23.m` and `TableS24.m` report the larger dimensions and
-`TableS25.m` the settings of Tables 1–2.
+default rule and after the new rule; `TableS22.m` and `TableS23.m` report the larger dimensions and
+`TableS24.m` the settings of Tables 1–2.
 
 `matlab/sced/sced_certify.m` computes the explicit ranges of γ and κ of Proposition 5 for a model S
 from the unpenalized refit b on S: D = min_{j∈S} |bⱼ|, T = max_{k∉S} |∂ₖℓ(b)|, c the smallest
@@ -335,11 +343,96 @@ SCED estimate on S is a strict local minimizer of the objective and a fixed poin
 `matlab/simulation/run_cert_cell.m` computes the windows for the true active set on the data sets of
 Tables 1–2 and Figure 3 and checks whether the pairs chosen by the default rule and by the
 KKT-calibrated rule (curvature steps, for which t₀ is replaced by e^{−2Kr} min_{j∈S} ∂²ℓ/∂βⱼ²) lie in
-them; `TableS26.m` and `TableS27.m` report the results.
+them; the fit diagnostics below use these windows.
+
+`matlab/simulation/run_review_cell.m` refits SCED at every pair of the candidate set on the data sets
+and initial values of Tables 1–2 and Figure 3 (the chosen pair and its estimate are checked against the
+saved ones) and records: whether the unpenalized refit on the true active set S satisfies the
+inequalities (13) at each pair (step parameter t₀ = 1) and whether the fit at that pair selected S with
+its signs, the empirical counterpart of condition (R) of Theorem 3; the events of the line search of
+Algorithm 1 (`sced_fit.m`, `info.diag`: trial updates in which a zero coefficient re-enters, accepted
+re-entries, the failure rule — the doubling of t stops at t = 10¹², after which the block is left
+unchanged in that sweep — and steps accepted only through the rounding allowance 10⁻¹²(1 + |Q|) of the
+descent condition); the slack of (13) at the output; and, for Proposition 5, the distance of the
+estimate from the refit and the restricted gradient residual ‖∇_S Q(β̂)‖₂, which bounds the distance
+from the certified solution by ‖∇_S Q(β̂)‖₂/μ_{r′} when μ_{r′} > 0 for r′ = max(r, ‖β̂ − refit‖₂), r the
+smallest radius of (W1) (Proposition 5(c)). `FitDiagnostics.m` reports them. Supplementary Section
+S3.17 quotes from its output the percentage of relaxed-lasso starts that omit a signal (100 − Init in
+`fit_diagnostics.csv`), the fits discarded by the size limit (`fits_abandoned`), the failure rule of
+the line search (`fits_failure_rule`) and the steps accepted only through the rounding allowance,
+among all candidate fits and at the pairs chosen by EBIC (`fits_rounding_allowance`,
+`chosen_rounding_allowance`; totals in `fit_diagnostics_totals.csv`). `InversionCheck.m`
+recomputes every fit with a selective interval with an infinite limit and classifies it; such
+intervals are failed inversions (when the observed statistic lies in the selection event the interval
+is bounded) and are left out of the coverages of Tables S17, S20, S21, S23 and S24 (`si_valid.m`).
+Tables S17 and S23 give the false positives as valid/total (computed intervals over all), and the
+.csv files give the number of failed inversions. The fits whose output violates (13) (Section
+S3.12) are listed in `fit_diagnostics_outside.csv`.
 
 `FigureS1.m` draws the one-coordinate thresholding rules of Proposition 1 (`matlab/sced/thr_rule.m`:
 the limit of the iteration (8) for the loss t(β − z)²/2 started at β = z), for SCED and for LSELO
 with the value of γ that gives the same threshold.
+
+## Selection and coverage under fixed tuning (Supplementary Section S3.18)
+
+`FixedR.m` (code in `matlab/fixedR/`, described in `matlab/fixedR/README_fixedR.md`) studies
+condition (R) of Theorem 3 at a prespecified signed model that contains a null covariate: Case A of
+Section 3.1 with ρ = 0.25, about 45% censoring, n = 300, 500, 1000 and p = 10, 40; S = (1, 2, 3, 6)
+with signs (−, +, +, −), coordinate 3 the null target; deterministic tuning, λ = log(0.55n),
+λκ = c_p log(275)(500/n)^{1/2} with c₁₀ = 0.02 and c₄₀ = 0.03, and the two largest values of γ of the
+default candidate set; full-coordinate updates with t₀ = 1 from the unrestricted estimate. For each
+replication it records the event B (the refit on S satisfies the screening inequalities (13)), the
+event E (SCED selects S with its signs, exact nonzeros), and the refit and output intervals for the
+target with their validity. `FixedR('all')` (or `bash run_all.sh FixedR`) runs the calibration of
+the censoring, the preflight checks, an initial batch of 1000 replications per setting, one
+decision on the settings that need more replications, the extra batch of 4000 replications for
+those, and the summary (`output/fixedR/fixedR_summary.csv` and `fixedR_table.tex`); about 3.5
+minutes on a recent laptop. The data come from fixed `mrg32k3a` streams (seed 20261215; stream k
+for setting k in the initial batch, 6 + k in the extra batch, 12 + k in the preflight).
+
+## Inference experiments in R (Tables S25–S28; Supplementary Sections S3.19–S3.21)
+
+The R programs in `R/` use base R only. From the top folder of the repository,
+
+```
+sh R/run_R.sh                            # all three studies; or: sh R/run_R.sh path|split|reuse
+python3 R/export_tables.py R/Run.<name>  # S25.csv-S28.csv in the run directory
+Rscript --vanilla R/mc_errors.R R/Run.<name> R/Run.<name>_mc_errors.csv   # Monte Carlo errors
+```
+
+`run_R.sh` copies the three study folders into a new directory `R/Run.<name>` (a random name; it
+prints it) and runs them there, with the R session information in `R_environment.txt` and a log in
+`run.log`; the study folders themselves are not changed. Leave the source files as they are: the
+drivers read parts of other source files (for example `ReuseStudy/original.R`) by line.
+
+* `PathStudy/` (Table S25 and Table S26; Section S3.19): coverage of the full-model pivot for a
+  prespecified null coefficient conditional on the signed screening paths, under administrative
+  censoring (`study.R`) and with additional uniform censoring and Kaplan–Meier weights (`ipcw.R`),
+  n = 300 and 1000, 3000 data sets each (`replay.R`, `union.R`, `summary.R`, `invert.R`,
+  `check_union.R`), and the independent validation with random censoring (`holdout.R`, effect
+  h = 0 and 4).
+* `SplitStudy/` (Table S27; Section S3.20): a training-selected target with p = 5n/4 predictors,
+  n = 400 and 800, coefficient pairs (0, 0), (0.50, 0.18) and (0.50, −0.18), 1500 samples each,
+  split into training and inference halves (`split.R`, `summarize.R`).
+* `ReuseStudy/` (Table S28; Section S3.21): simultaneous intervals after a same-sample search in
+  the same settings (`reuse.R`, `summary.R`).
+
+The seeds are set at the top of each driver (R's default Mersenne-Twister generator with inversion).
+`mc_errors.R` reads the replication records of a run and writes the binomial Monte Carlo standard
+error of every proportion in the four tables and the standard errors of the paired differences.
+The programs `PathStudy/verify.R` (arguments `study.R 300`, `study.R 1000`, `ipcw.R 300`,
+`ipcw.R 1000`, `holdout 300 0`, `holdout 300 4`, `holdout 1000 0`, `holdout 1000 4`),
+`SplitStudy/independently.R` and `ReuseStudy/check.R` recompute parts of a run by direct
+calculations and compare them with its saved results; run them in a copy of the run directory
+(`cp -R R/Run.<name> R/Run.<name>_check`, then `Rscript --vanilla verify.R study.R 300` etc. in its
+study folders). Tables S25–S28 of the paper are the output of one complete run with R 4.4.2 on
+macOS (reference BLAS and LAPACK 3.12.0); a second complete run gave identical results.
+
+## Not in this repository
+
+Table 5 and Supplementary Section S6.1 (internal validation of the five-year predictions for the
+GSE5479 data by repeated cross-validation) are computed by separate scripts, which are not part of
+this repository.
 
 ## Methods
 
@@ -348,7 +441,8 @@ with the value of γ that gives the same threshold.
   0.07} (20 points), chosen by EBIC with ξ = 1 (the default rule, fixed by the pilot study; with
   `SCED_RULE=tuned`, the rule of each setting, above); initial value: the unpenalized PSH estimator when it is
   available (p ≤ n₁ and Newton's method converges), otherwise the relaxed LASSO; step parameter
-  t₀ = 1 with line search; the iterations stop when ‖β⁽ᵏ⁺¹⁾ − β⁽ᵏ⁾‖² ≤ ε·max(‖β⁽ᵏ⁾‖², 1),
+  t₀ = 1 with line search (t doubled until the descent condition holds, at most up to 10¹², after
+  which the block is left unchanged in that sweep); the iterations stop when ‖β⁽ᵏ⁺¹⁾ − β⁽ᵏ⁾‖² ≤ ε·max(‖β⁽ᵏ⁾‖², 1),
   ε = 10⁻⁵ (Algorithm 1); zeros come from the KKT screening, with no threshold; Fine–Gray sandwich
   standard errors on the selected set; selective confidence intervals and p-values (above).
 * **Competing methods** (`matlab/competitors/`), as in Section 3.1, λ chosen by the criterion
@@ -387,14 +481,23 @@ display file in check mode.
 
 ```
 Figure1.m ... FigureS1.m   one file per table and figure of the paper (table above)
+InversionCheck.m           numbers quoted in Supplementary Section S3.12 (failed inversions)
+FitDiagnostics.m           numbers quoted in Supplementary Section S3.17 (initialization, size
+                           limits, line search, numerical stopping)
+FixedR.m                   Supplementary Section S3.18 (fixed tuning; code in matlab/fixedR)
 run_all.sh                 runs them from a shell (check, full run in parallel, status, one display)
+R/                         Tables S25-S28: PathStudy, SplitStudy, ReuseStudy (base R), run_R.sh,
+                           export_tables.py, mc_errors.R; runs in R/Run.<name> (not part of the
+                           repository)
 matlab/sced/               Fine-Gray loss, SCED fit and tuning, initial values, data generation
 matlab/competitors/        LASSO, ALASSO, SCAD, MCP, SELO, MIC, GSELO, LSELO
 matlab/simulation/         simulation settings (cells) and their runs: SCED, competing methods,
                            paths, pilot study, GSELO threshold, common criteria, the constant in
                            lambda and the initial value, sandwich standard errors, tuning rules
-                           chosen in each setting
+                           chosen in each setting, selective inference, calibrated thresholds,
+                           debiased intervals, explicit ranges, fit diagnostics
 matlab/realdata/           Section 4 (GSE5479): data preparation, analyses, gene symbols
+matlab/fixedR/             Supplementary Section S3.18: design, replications, intervals, summary
 matlab/displays/           functions shared by several displays (selection and estimation tables,
                            path figures, accuracy measures)
 matlab/repro/              folders and settings of the display files, computation units, checks

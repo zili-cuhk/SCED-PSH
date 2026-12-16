@@ -1,7 +1,7 @@
 function f = unit_files(o, kind, id)
 %UNIT_FILES  Result files of one unit of computation (RUN_UNITS), in the folders of REPRO_SETUP;
 %   the unit is finished when all of them exist.  The simulation units ('sced', 'main', 'comp',
-%   'pilot', 'thr', 'crit', 'lam', 'se', 'pre', 'tun', 'ctun', 'si', 'deff', 'cal', 'dbx', 'kkt', 'cert') are kept in the folder of the
+%   'pilot', 'thr', 'crit', 'lam', 'se', 'pre', 'tun', 'ctun', 'si', 'cal', 'dbx', 'kkt', 'cert', 'rev') are kept in the folder of the
 %   design, o.sim = <results>/<design>.
 %     'sced'   <tag>_arrays.mat (RUN_SCED_CELL); cells 45-46: <tag>_paths.mat (RUN_PATHS_CELL)
 %     'main'   main/<tag>_arrays.mat (RUN_MAIN_CELL)
@@ -16,18 +16,18 @@ function f = unit_files(o, kind, id)
 %     'ctun'   pretest/<tag>_pretest_comp.mat and tuned/<METHOD>_<tag>_tuned.mat for the eight
 %              competing methods (RUN_TUNED_COMP_CELL)
 %     'si'     si/<tag>_si.mat (RUN_SI_CELL)
-%     'deff'   deff/<tag>_deff.mat (RUN_DEFF_CELL)
 %     'cal'    calib/<tag>_calib.mat (RUN_CALIB_CELL)
 %     'dbx'    debias/<tag>_debias.mat (RUN_DEBIAS_CELL)
 %     'kkt'    kkt/<tag>_kkt.mat (RUN_KKT_CELL)
 %     'cert'   cert/<tag>_cert.mat (RUN_CERT_CELL)
+%     'rev'    review/<tag>_review.mat (RUN_REVIEW_CELL)
 %     'gse'    gse5479/fit_<analysis>.mat (GSE5479_UNIT)
 %     'gsesi'  gse5479/si_main.mat (GSE5479_UNIT)
 %     'boot'   gse5479/bootstrap/resamples_<first>_<last>.mat (GSE5479_UNIT)
 %   <tag> is the tag of the cell in PAPER_CELLS.
 if strcmp(kind, 'main') && strcmp(o.rule, 'default'), kind = 'sced'; end   % SCED_RULE=default
-if any(strcmp(kind, {'sced', 'main', 'comp', 'pilot', 'thr', 'crit', 'lam', 'se', 'pre', 'tun', 'ctun', 'si', 'deff', 'cal', 'dbx', 'kkt', ...
-                     'cert'}))
+if any(strcmp(kind, {'sced', 'main', 'comp', 'pilot', 'thr', 'crit', 'lam', 'se', 'pre', 'tun', 'ctun', 'si', 'cal', 'dbx', 'kkt', ...
+                     'cert', 'rev'}))
     c = paper_cells(id);
 end
 switch kind
@@ -68,8 +68,6 @@ switch kind
         end
     case 'si'
         f = {fullfile(o.sim, 'si', [c.tag '_si.mat'])};
-    case 'deff'
-        f = {fullfile(o.sim, 'deff', [c.tag '_deff.mat'])};
     case 'cal'
         f = {fullfile(o.sim, 'calib', [c.tag '_calib.mat'])};
     case 'dbx'
@@ -78,6 +76,8 @@ switch kind
         f = {fullfile(o.sim, 'kkt', [c.tag '_kkt.mat'])};
     case 'cert'
         f = {fullfile(o.sim, 'cert', [c.tag '_cert.mat'])};
+    case 'rev'
+        f = {fullfile(o.sim, 'review', [c.tag '_review.mat'])};
     case 'gse'
         S = gse5479_settings();
         f = {fullfile(o.res, 'gse5479', ['fit_' S.analyses{id} '.mat'])};

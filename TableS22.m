@@ -1,100 +1,111 @@
 function TableS22(mode)
-%TABLES22  Supplementary Table S22: the debiased intervals of Hou, Bradic and Xu (2019) for every
-%   coefficient (HBX_DEBIAS) and the selective intervals of SCED with the default rule (Table S17),
-%   in the 32 settings of Tables 1-2 (cells 13-44 of PAPER_CELLS; data from the PSH model; the same
-%   200 data sets).  95% intervals.  Columns:
-%     Signals     coverage (%) of the true coefficients and median width: debiased intervals of the
-%                 three signals in every data set; selective intervals of the selected signals in
-%                 the data sets whose selected model contains the true active set
-%     Inactive    debiased intervals of the inactive covariates: coverage (%) of the true value 0,
-%                 and the percentage of data sets in which at least one of them excludes 0
-%     False pos.  the inactive covariates selected by SCED in the data sets whose selected model
-%                 contains the true active set: their number over the 200 data sets, and the
-%                 coverage (%) of 0 by the debiased and by the selective intervals of the same
-%                 covariates in the same data sets
-%   Unbounded selective intervals count as covering.
+%TABLES22  Supplementary Table S22: selection by SCED with the KKT-calibrated screening threshold
+%   (Section 2.7 and Proposition 4; Supplementary Section S3.16) in the 12 larger-dimensional
+%   settings (cells 1-12 of PAPER_CELLS: n = 300 with p = 100, 200, 400 and n = 500 with p = 200,
+%   400, 600; rho = 0.25, 45% censoring; data from the PSH model; the same 200 data sets and initial
+%   values as Figure 3 and Table S16).  The threshold lambda*kappa_hat is the (1-alpha) quantile of
+%   the largest |grad_k l| over the covariates outside the pilot model (the default fit), at the
+%   refit on the pilot model, by 2000 multiplier draws (SCED_KKT_THRESHOLD); gamma by EBIC
+%   (RUN_KKT_CELL).  Columns:
+%     No FP     % of data sets without a false positive
+%     Pcorr     % of data sets in which exactly the true active set is selected
+%   for the default rule (Def.), the threshold of alpha = 0.05 with the common step parameter of the
+%   default rule (0.05, t), and the threshold with curvature steps (SCED_FIT_CURV) at alpha = 0.05
+%   and 0.2.  The .csv file also holds Oracle, the % of data sets in which the refit on the true
+%   active set meets every zero condition at the threshold, max_{k inactive} |grad_k l| <=
+%   lambda*kappa_hat (Proposition 4: limit at least 1 - alpha), alpha = 0.05 and 0.2, the average
+%   numbers of false positives and of missed signals, the median threshold, the % of pilot models
+%   with a false positive and missing a signal, and the numbers of data sets without a fit.
 %
-%   TableS22            writes output/tableS22_debiased.tex and .csv
+%   TableS22            writes output/tableS22_kkt_selection.tex and .csv
 %   TableS22('check')   the same code on 2 replications of a few settings (results/check)
 %
-%   Computation: RUN_DEBIAS_CELL in the 32 settings (results/psh/debias; about 2-4 hours on one
-%   core), and RUN_SI_CELL (shared with Tables S17 and S18).
+%   Computation: RUN_KKT_CELL in cells 1-12 (results/psh/kkt; several hours on one core, shared
+%   with Table S23), on the data sets and initial values of SCED with the default rule
+%   (RUN_SCED_CELL; computed first if missing).
 if nargin < 1, mode = ''; end
 addpath(genpath(fullfile(fileparts(mfilename('fullpath')), 'matlab')));
 o = repro_setup(mode);
-ids = paper_cell_ids('main');
-run_units(o, 'si', ids);
-run_units(o, 'dbx', ids);
+ids = paper_cell_ids('large');
+run_units(o, 'kkt', ids);
 if o.check, ids = intersect(ids, o.cells); end
 cases = 'AB';
-L = {'% Table S22. Debiased intervals (Hou, Bradic and Xu) and selective intervals of SCED.', ...
-     '\begin{tabular}{rrrrrrrrrrrrr}', '\toprule', ...
-     [' & & & & \multicolumn{4}{c}{Signals} & \multicolumn{2}{c}{Inactive} & ' ...
-      '\multicolumn{3}{c}{False positives of SCED} \\'], ...
-     '\cmidrule(lr){5-8}\cmidrule(lr){9-10}\cmidrule(lr){11-13}', ...
-     [' & & & & \multicolumn{2}{c}{Debiased} & \multicolumn{2}{c}{Selective} & ' ...
-      '\multicolumn{2}{c}{Debiased} & & Debiased & Selective \\'], ...
-     '\cmidrule(lr){5-6}\cmidrule(lr){7-8}\cmidrule(lr){9-10}\cmidrule(lr){12-12}\cmidrule(lr){13-13}', ...
-     ['$n$ & $p$ & $\rho$ & CR & Cov. & Width & Cov. & Width & Cov. & Any & No. & Cov. & Cov. \\'], ...
+np = [300 100; 300 200; 300 400; 500 200; 500 400; 500 600];
+L = {'% Table S22. Selection by SCED with the KKT-calibrated threshold, larger dimensions.', ...
+     '\begin{tabular}{rrrrrrrrr}', '\toprule', ...
+     ' & & \multicolumn{4}{c}{No FP} & \multicolumn{3}{c}{Pcorr} \\', ...
+     '\cmidrule(lr){3-6}\cmidrule(lr){7-9}', ...
+     '$n$ & $p$ & Def. & $0.05$, $t$ & $0.05$ & $0.2$ & Def. & $0.05$ & $0.2$ \\', ...
      '\midrule'};
-T = cell(0, 15);
-tot = zeros(1, 4);      % false positives, covered by debiased, covered by selective, data sets
+T = cell(0, 30);
+worst = [0 0];
 for ci = 1:2
-    L{end + 1} = sprintf('\\multicolumn{13}{l}{\\textit{Case %s}} \\\\', cases(ci)); %#ok<AGROW>
-    for n = [300 500]
-        for p = [10 40]
-            for rho = [0.25 0.5]
-                for cr = [0.25 0.45]
-                    id = [];
-                    for k = ids
-                        c = paper_cells(k);
-                        if c.case_ == cases(ci) && c.n == n && c.p == p && abs(c.rho - rho) < 1e-9 && abs(c.cr - cr) < 1e-9
-                            id = k;
-                        end
-                    end
-                    if isempty(id), continue; end
-                    fd = unit_files(o, 'dbx', id);
-                    d = load(fd{1});
-                    fs = unit_files(o, 'si', id);
-                    s = load(fs{1});
-                    N = min(d.N, size(s.est, 2));
-                    isact = false(p, 1);  isact(d.act) = true;
-                    truth = repmat(d.truth(:), 1, N);
-                    covd = d.lo(:, 1:N) <= truth & truth <= d.hi(:, 1:N);
-                    wd = d.hi(:, 1:N) - d.lo(:, 1:N);
-                    sig = repmat(isact, 1, N);
-                    % selective intervals (default rule), data sets containing the true active set
-                    sel = ~isnan(s.est(:, 1:N));
-                    cont = repmat(logical(s.contains_truth(1:N)), p, 1);
-                    covs = s.lo(:, 1:N) <= s.target(:, 1:N) & s.target(:, 1:N) <= s.hi(:, 1:N);
-                    ws = s.hi(:, 1:N) - s.lo(:, 1:N);
-                    ssig = sel & cont & sig;
-                    fp = sel & cont & ~sig;
-                    v = [100 * mean(covd(sig)), median(wd(sig)), NaN, NaN, ...
-                         100 * mean(covd(~sig)), 100 * mean(any(~covd(~isact, :), 1)), sum(fp(:)), NaN, NaN];
-                    if any(ssig(:))
-                        v(3) = 100 * mean(covs(ssig));  v(4) = median(ws(ssig));
-                    end
-                    if any(fp(:))
-                        v(8) = 100 * mean(covd(fp));  v(9) = 100 * mean(covs(fp));
-                    end
-                    tot = tot + [sum(fp(:)), sum(covd(fp)), sum(covs(fp)), N];
-                    L{end + 1} = sprintf('%d & %d & %.2f & %d & %s \\\\', n, p, rho, round(100 * cr), ...
-                        strjoin(fmt_row(v, [1 3 1 3 1 0 0 1 1]), ' & ')); %#ok<AGROW>
-                    T(end + 1, :) = [{cases(ci), n, p, rho, round(100 * cr), id}, num2cell(v)]; %#ok<AGROW>
-                end
-            end
+    L{end + 1} = sprintf('\\multicolumn{9}{l}{\\textit{Case %s}} \\\\', cases(ci)); %#ok<AGROW>
+    for k = 1:size(np, 1)
+        id = find_cell_id(ids, cases(ci), np(k, 1), np(k, 2));
+        if isempty(id), continue; end
+        f = unit_files(o, 'kkt', id);
+        d = load(f{1});
+        N = d.N;
+        worst = max(worst, [d.check_beta, d.check_cr]);
+        [nf_d, pc_d, fp_d, fn_d] = selm(d.beta_def, d.act);
+        [nf_c, pc_c, fp_c, fn_c] = selm(d.beta_comm, d.act);
+        orc = zeros(1, 2);  nf = zeros(1, 2);  pc = zeros(1, 2);  fp = zeros(1, 2);  fn = zeros(1, 2);
+        medq = zeros(1, 2);  nofit = zeros(1, 2);
+        for ia = 1:2
+            orc(ia) = 100 * mean(d.omax(:) <= d.kkt_q(:, ia));
+            [nf(ia), pc(ia), fp(ia), fn(ia)] = selm(d.beta_kkt(:, :, ia), d.act);
+            medq(ia) = median(d.kkt_q(:, ia), 'omitnan');
+            nofit(ia) = sum(~d.kkt_fitok(:, ia));
         end
+        v = [orc, nf_d, nf_c, nf, pc_d, pc(1), pc(2)];
+        L{end + 1} = sprintf('%d & %d & %s \\\\', np(k, 1), np(k, 2), ...
+                             strjoin(fmt_row(v(3:9), ones(1, 7)), ' & ')); %#ok<AGROW>
+        T(end + 1, :) = [{cases(ci), np(k, 1), np(k, 2), id}, num2cell(v), ...
+                         {pc_c, fp_d, fp_c, fp(1), fp(2), fn_d, fn_c, fn(1), fn(2), medq(1), medq(2), ...
+                          100 * mean(d.pilot_fp > 0), 100 * mean(d.pilot_fn > 0), nofit(1), nofit(2), ...
+                          sum(~d.comm_fitok), N}]; %#ok<AGROW>
     end
     if ci == 1, L{end + 1} = '\addlinespace'; end %#ok<AGROW>
 end
 L = [L, {'\bottomrule', '\end{tabular}'}];
-base = fullfile(o.out, 'tableS22_debiased');
+base = fullfile(o.out, 'tableS22_kkt_selection');
 write_lines([base '.tex'], L);
-write_csv([base '.csv'], {'case', 'n', 'p', 'rho', 'cr', 'cell', 'signal_cp_debiased', ...
-                          'signal_width_debiased', 'signal_cp_selective', 'signal_width_selective', ...
-                          'inactive_cp_debiased', 'any_inactive_excluded_pct', 'fp_number', ...
-                          'fp_cp_debiased', 'fp_cp_selective'}, T);
-fprintf(['written %s.tex and .csv; false positives of SCED: %d, 0 covered by the debiased intervals ', ...
-         'for %d and by the selective intervals for %d\n'], base, tot(1), tot(2), tot(3));
+write_csv([base '.csv'], {'case', 'n', 'p', 'cell', 'oracle_a05', 'oracle_a20', 'nofp_default', ...
+                          'nofp_common_a05', 'nofp_a05', 'nofp_a20', 'pcorr_default', 'pcorr_a05', ...
+                          'pcorr_a20', 'pcorr_common_a05', 'fp_default', 'fp_common_a05', 'fp_a05', ...
+                          'fp_a20', 'fn_default', 'fn_common_a05', 'fn_a05', 'fn_a20', 'median_q_a05', ...
+                          'median_q_a20', 'pilot_with_fp', 'pilot_missing_signal', 'nofit_a05', ...
+                          'nofit_a20', 'nofit_common', 'N'}, T);
+if ~isempty(T)
+    M = cell2mat(T(:, 5:13));
+    fprintf(['written %s.tex and .csv; refitted vs saved default estimates %.2g, censoring rates ', ...
+             '%.2g\naverages over the settings: oracle %.1f / %.1f; no FP: default %.1f, common step ', ...
+             '%.1f, curvature %.1f / %.1f; Pcorr: default %.1f, curvature %.1f / %.1f\n'], base, ...
+            worst(1), worst(2), mean(M, 1));
+end
+end
+
+
+function id = find_cell_id(ids, cs, n, p)
+id = [];
+for k = ids
+    c = paper_cells(k);
+    if c.case_ == cs && c.n == n && c.p == p
+        id = k;
+    end
+end
+end
+
+
+function [nofp, pcorr, fp, fn] = selm(B, act)
+% % without a false positive, % exactly correct, average numbers of false positives and of missed
+% signals, over the columns of B (p x N)
+inact = true(size(B, 1), 1);
+inact(act) = false;
+nz = B ~= 0;
+nofp = 100 * mean(~any(nz(inact, :), 1));
+pcorr = 100 * mean(all(nz(act, :), 1) & ~any(nz(inact, :), 1));
+fp = mean(sum(nz(inact, :), 1));
+fn = mean(sum(~nz(act, :), 1));
 end

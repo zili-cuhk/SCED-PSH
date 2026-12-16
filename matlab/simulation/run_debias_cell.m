@@ -1,7 +1,7 @@
 function res = run_debias_cell(id, out_dir, N, fit_dir)
 %RUN_DEBIAS_CELL  Debiased confidence intervals of Hou, Bradic and Xu (2019) for every coefficient
 %   (HBX_DEBIAS) in cell id of PAPER_CELLS (data from the PSH model), on the data sets of Tables 1-2
-%   (Supplementary Section S3.16 and Table S22).
+%   (Supplementary Section S3.15 and Table S21).
 %
 %   res = RUN_DEBIAS_CELL(id, out_dir, N, fit_dir)
 %

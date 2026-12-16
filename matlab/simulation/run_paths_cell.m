@@ -9,8 +9,8 @@ function out = run_paths_cell(n, p, rho, cr, signal, N, seed, out_dir, tag, desi
 %   eq. (10) with xi = 1.
 %   SCED is then refitted from that initial value over gamma from 1e-4 to 0.01 (41 log-spaced
 %   values, 20 per decade; the candidate set has gamma from 5.0e-4 to 4.57e-3) with kappa held at
-%   its selected value (Figure 4), and over kappa = 0.001, 0.002, ..., 0.05 with gamma held at its
-%   selected value (Figure 5).
+%   its selected value (Figure 4), and over kappa = 0.001, 0.002, ..., 0.1 with gamma held at its
+%   selected value (Figure 5; the candidate set has kappa up to 0.07).
 %   Saved as <tag>_paths.mat in out_dir.
 
 cfg = sced_default_cfg();
@@ -28,7 +28,7 @@ Rchol = chol(Sigma);
 tau = calibrate_tau(Beta, Beta2, cfg.model, cfg.p0, Sigma, cr, 2e5, seed + 1e6);
 truth = pseudo_true(Beta, Beta2, cfg.model, cfg.p0, Sigma, tau, 2e5, seed + 2e6);
 gamma_path = logspace(-4, -2, 41);                % 1e-4 to 0.01, log-spaced
-kappa_path = (1:50) / 1000;                        % 0.001 to 0.05
+kappa_path = (1:100) / 1000;                       % 0.001 to 0.1
 fitopt = struct('blocks', {{(1:p)'}}, 't0', cfg.t0, 'tol', cfg.tol, 'kkt_tol', cfg.kkt_tol, ...
                 'maxit', cfg.maxit);
 

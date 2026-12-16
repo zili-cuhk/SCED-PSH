@@ -34,6 +34,16 @@ function [beta, info] = sced_fit(Z, F, beta0, lam, kap, th, opt)
 %   last sweep; SI_SCED), info.supp1 (p x 1 logical: the nonzero coefficients after the first
 %   sweep) and info.t1 (p x 1: the step parameter accepted in the first sweep for each coordinate's
 %   block; SCED_CALIB_THRESHOLD).
+%   info.kkt0 and info.kkt1: the largest KKT violation over the zero and over the nonzero
+%   penalized coefficients; info.minnz: the smallest nonzero |beta_j| of a penalized coefficient
+%   (Inf if none).  info.diag counts the events of the line search (bookkeeping only; the
+%   computation is the same with and without it): nls (line searches), ntrial (trial updates),
+%   nre_try (trials in which a zero coefficient is nonzero: re-entry), nre_fail (such trials that
+%   failed the descent condition), nre_acc (accepted steps with a re-entry) and nre_coef (the
+%   coefficients that re-entered in them), nfail (line searches that reached t = tmax without an
+%   acceptable step, after which the block is left unchanged: the failure rule), nslack (steps
+%   accepted only because of the rounding allowance 1e-12*(1 + |Q|) of the descent condition),
+%   tacc_max (largest accepted t) and nbig (steps accepted with t >= 1024 times the starting t).
 %
 %   Remark.  psi''(0) = 2*(theta - kappa^2) > 0, so the penalty is convex on [0, gamma/sqrt(3)].
 %   A zero coefficient whose score exceeds lambda*kappa therefore moves to a tiny stationary
@@ -67,6 +77,8 @@ supp1 = beta ~= 0;
 converged = false;
 dense = false;
 [f, v] = fg_core(eta, F);                            % loss and score vector at the current beta
+dg = struct('nls', 0, 'ntrial', 0, 'nre_try', 0, 'nre_fail', 0, 'nre_acc', 0, 'nre_coef', 0, ...
+            'nfail', 0, 'nslack', 0, 'tacc_max', 0, 'nbig', 0);    % line-search bookkeeping
 it = 0;
 for it = 1:opt.maxit
     bold = beta;
@@ -78,6 +90,8 @@ for it = 1:opt.maxit
         bJ = beta(J);
         q = f + lam * sum(sced_psi(abs(bJ(pJ)), kap, th));
         t = tb(k);
+        tstart = t;
+        dg.nls = dg.nls + 1;
         while true
             bt = bJ - gJ / t;
             newJ = bt;                                  % unpenalized coordinates: gradient step
@@ -89,17 +103,30 @@ for it = 1:opt.maxit
             if ~any(d)                                  % nothing moves (e.g. a block of zeros)
                 break;
             end
+            dg.ntrial = dg.ntrial + 1;
+            re = pJ & (bJ == 0) & (newJ ~= 0);          % zero coefficients re-entering in this trial
+            if any(re), dg.nre_try = dg.nre_try + 1; end
             etaN = eta + Z(:, J) * d;
             [fN, vN] = fg_core(etaN, F);
             qN = fN + lam * sum(sced_psi(abs(newJ(pJ)), kap, th));
-            if qN <= q - 0.5 * opt.ups * t * (d' * d) + 1e-12 * (1 + abs(q))   % sufficient descent
+            qstrict = q - 0.5 * opt.ups * t * (d' * d);
+            if qN <= qstrict + 1e-12 * (1 + abs(q))     % sufficient descent
+                if qN > qstrict, dg.nslack = dg.nslack + 1; end
+                if any(re)
+                    dg.nre_acc = dg.nre_acc + 1;
+                    dg.nre_coef = dg.nre_coef + sum(re);
+                end
+                dg.tacc_max = max(dg.tacc_max, t);
+                if t >= 1024 * tstart, dg.nbig = dg.nbig + 1; end
                 beta(J) = newJ;
                 eta = etaN;
                 f = fN;
                 v = vN;
                 break;
             end
+            if any(re), dg.nre_fail = dg.nre_fail + 1; end
             if t >= opt.tmax                            % no acceptable step: keep the block
+                dg.nfail = dg.nfail + 1;
                 break;
             end
             t = 2 * t;
@@ -122,20 +149,27 @@ for it = 1:opt.maxit
         end
     end
 end
-[f, kkt] = sced_kkt(Z, F, beta, eta, sZev, lam, kap, th, pen);
+[f, kkt, viol] = sced_kkt(Z, F, beta, eta, sZev, lam, kap, th, pen);
 tco = zeros(p, 1);
 t1co = zeros(p, 1);
 for k = 1:nb
     tco(blocks{k}(:)) = tlast(k);
     t1co(blocks{k}(:)) = t1(k);
 end
+z0 = pen & (beta == 0);
+nz0 = pen & (beta ~= 0);
+kkt0 = max([0; viol(z0)]);
+kkt1 = max([0; viol(nz0 | ~pen)]);
+if any(nz0), minnz = min(abs(beta(nz0))); else, minnz = Inf; end
 info = struct('iter', it, 'converged', converged, 'kkt', kkt, 'loss', f, 'dense', dense, ...
-              't', tco, 'supp1', supp1, 't1', t1co);
+              't', tco, 'supp1', supp1, 't1', t1co, 'kkt0', kkt0, 'kkt1', kkt1, 'minnz', minnz, ...
+              'diag', dg);
 end
 
 
-function [f, kkt] = sced_kkt(Z, F, beta, eta, sZev, lam, kap, th, pen)
-% Largest violation of the coordinate-wise KKT conditions of Q.
+function [f, kkt, viol] = sced_kkt(Z, F, beta, eta, sZev, lam, kap, th, pen)
+% Largest violation of the coordinate-wise KKT conditions of Q (and the violation of each
+% coordinate).
 [f, v] = fg_core(eta, F);
 g = -(2 / F.n) * (sZev - Z' * v);
 viol = zeros(numel(beta), 1);

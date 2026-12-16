@@ -1,0 +1,132 @@
+# Rscript --vanilla split.R 400 0 1500     (or 800, design 1 or 2)
+args=as.integer(commandArgs(TRUE));n=args[1];design=args[2];B=args[3]
+stopifnot(n%in%c(400,800),design%in%0:2,B>0)
+p=5*n/4;m=n/2;rho=.60;set.seed(750002+n+10000*design)
+theta=c(list(c(0,0),c(.50,.18),c(.50,-.18))[[design+1]],rep(0,p-2))
+# Generate independent rows of the binary Markov chain. Different rows have
+# independent random starting signs even though the products are vectorized.
+sampledata=function(){
+ flips=1-2*(runif(m*p)>(1+rho)/2)
+ Z=t(matrix(cumprod(flips),p,m))*sample(c(-1,1),m,replace=TRUE)
+ e=exp(theta[1]*Z[,1]+theta[2]*Z[,2]);q=2*(1-runif(m)^(1/e));event=q<1
+ tt=rexp(m,1/e);tt[event]=-log1p(-q[event])
+ cc=runif(m,0,4);xx=pmin(tt,cc,2);o=order(xx)
+ obs=as.numeric((tt<=pmin(2,cc)&event)[o])
+ comp=as.numeric((tt<=pmin(2,cc)&!event)[o]);cens=as.numeric((cc<pmin(tt,2))[o])
+ at=m:1;G=c(1,head(cumprod(1-cens/at),-1));cp=comp/G
+ list(Z=Z[o,,drop=FALSE],obs=obs,cp=cp,G=G,cens=cens,at=at)
+}
+rs=function(z)rev(cumsum(rev(z)))
+before=function(z)c(0,head(cumsum(z),-1))
+after=function(z)c(tail(rs(z),-1),0)
+# loss = negative partial log likelihood per subject, half the paper loss
+work=function(D,X,b,second=TRUE){
+ h=drop(X%*%b);w=exp(h);G=D$G;cp=D$cp
+ den=rs(w)+G*before(cp*w);d=D$obs/den
+ W=w*(cumsum(d)+cp*after(d*G));u=W-D$obs
+ a=list(val=sum(D$obs*(log(den)-h))/m,u=u,g=drop(crossprod(X,u))/m,w=w,d=d,W=W)
+ if(second){
+  mu=apply(X*w,2,function(v)rs(v)+G*before(cp*v))/den
+  a$H=(crossprod(X,W*X)-crossprod(mu,D$obs*mu))/m;a$mu=mu
+ }
+ a
+}
+newton=function(D,A){
+ X=D$Z[,A,drop=FALSE];b=numeric(length(A))
+ for(k in 1:40){
+  a=work(D,X,b)
+  if(max(abs(a$g))<1e-9)return(c(a,list(b=b,A=A)))
+  step=drop(solve(a$H,a$g));t=1
+  while(work(D,X,b-t*step,FALSE)$val>a$val+1e-13 && t>1e-7)t=t/2
+  b=b-t*step
+ }
+ stop('refit')
+}
+direction=function(D,a,j,check=FALSE){
+ v=solve(a$H,as.numeric(a$A==j));X=drop(D$Z[,a$A,drop=FALSE]%*%v)
+ z=drop(a$mu%*%v);w=a$w;d=a$d;G=D$G;cp=D$cp
+ cost=w*(cumsum(z*d)+cp*after(z*d*G))
+ hd=drop(crossprod(D$Z,a$W*X-cost))/m
+ stopifnot(max(abs(hd[a$A]-(a$A==j)))<1e-7)
+ if(check){
+  ii=which(D$obs>0)
+  R=outer(ii,1:m,'<=')*1;R=R+(1-R)*outer(G[ii],cp)
+  R=sweep(R,2,w,'*');R=R/rowSums(R)
+  alt=drop(crossprod(D$Z,colSums(R)*X-crossprod(R,drop(R%*%X))))/m
+  stopifnot(max(abs(alt-hd))<1e-8)
+ }
+ hd[a$A]=0
+ list(hd=hd,grad=drop(crossprod(D$Z,a$u))/m,l1=sum(abs(v)))
+}
+interval=function(D,a,j,check=FALSE){
+ v=solve(a$H,as.numeric(a$A==j));X=drop(D$Z[,a$A,drop=FALSE]%*%v)
+ z=drop(a$mu%*%v);w=a$w;d=a$d;cp=D$cp;G=D$G
+ k=after(z*d*G)
+ eta=D$obs*(X-z)-a$W*X+w*(cumsum(z*d)+cp*k)
+ q=after(d*G)*before(cp*w*X)-before(cp*w)*k
+ u=eta+D$cens/D$at*q-cumsum((D$cens/D$at^2)*q)
+ if(check){
+  ii=which(D$obs>0)
+  R=outer(ii,1:m,'<=')*1;R=R+(1-R)*outer(G[ii],cp)
+  R=sweep(R,2,w,'*');R=R/rowSums(R)
+  z0=drop(R%*%X)
+  direct=D$obs*X-colSums(R)*X+drop(crossprod(R,z0));direct[ii]=direct[ii]-z0
+  for(i in which(D$cens>0)){
+   pre=which(cp>0 & seq_len(m)<i);post=which(ii>i)
+   RR=R[post,pre,drop=FALSE]
+   qi=sum(colSums(RR)*X[pre])-sum(rowSums(RR)*z0[post])
+   direct[i]=direct[i]+qi/D$at[i];direct[i:m]=direct[i:m]-qi/D$at[i]^2
+  }
+  stopifnot(max(abs(u-direct))<1e-7)
+ }
+ se=sqrt(sum(u^2))/m;est=a$b[match(j,a$A)];stopifnot(is.finite(se),se>0)
+ c(est,se,as.numeric(abs(est-theta[j])<=qnorm(.975)*se),as.numeric(abs(est)>qnorm(.975)*se))
+}
+select=function(D){
+ gr=work(D,D$Z[,1,drop=FALSE],0,FALSE)$u;A=integer()
+ for(q in 1:5){
+  scores=abs(drop(crossprod(D$Z,gr)));scores[A]=-Inf
+  A=c(A,which.max(scores));a=newton(D,A);gr=a$u
+ }
+ X=D$Z[,A,drop=FALSE];lam=log(m);gam=.1*m^(-1.25);th=gam^-2
+ cand=lapply(c(9,11),function(h){
+  lk=h/sqrt(m);kap=lk/lam;t0=2;b=a$b;t=t0;f=a;failed=0;bt=0
+  pen=function(b){z=kap*abs(b)+th*b*b;sum(z/(1+z))}
+  for(k in 1:12){
+   om=(kap+2*th*abs(b))/(1+kap*abs(b)+th*b*b)^2/pmax(abs(b),m^-2)
+   old=2*f$val+lam*pen(b)
+   repeat{
+    z=t*b-2*f$g;bb=ifelse(abs(z)>lk,z/(t+lam*om),0)
+    ff=work(D,X,bb,FALSE);dd=sum((b-bb)^2)
+    if(2*ff$val+lam*pen(bb)<=old-t*dd/4+1e-12*(1+abs(old)))break
+    if(t>=1e12){failed=1;bb=b;dd=0;ff=f;break};bt=bt+1;t=2*t
+   }
+   stopnow=dd<=m^-3*max(1,sum(b*b));b=bb;f=ff;t=max(t0,t/2)
+   if(stopnow)break
+  }
+  list(b=b,fail=failed,bt=bt,ic=2*f$val+sum(b!=0)*(log(m)+2*log(p))/m)
+ })
+ k=which.min(sapply(cand,function(a)a$ic));b=cand[[k]]$b
+ list(S=A[b!=0],j=A[which.max(abs(b))],winner=k,fail=sum(sapply(cand,function(x)x$fail)),bt=sum(sapply(cand,function(x)x$bt)))
+}
+one=function(i){
+ D=sampledata();F=sampledata()
+ res=rep(NA_real_,28);res[1]=i
+ s=select(D);res[27:28]=c(s$fail,s$bt);A=s$S;j=s$j;res[2:3]=c(length(A),s$winner)
+ if(!length(A))return(res)
+ res[4:7]=c(j,theta[j],all(which(theta!=0)%in%A),sum(D$obs))
+ a=newton(D,A);u=direction(D,a,j,i<=5)
+ res[8:10]=c(max(abs(u$grad)),max(abs(u$hd)),u$l1)
+ res[11:14]=interval(D,a,j,i<=5);res[15:18]=interval(F,newton(F,A),j,i<=5)
+ for(k in 1:3){
+  score=abs(if(k==1)u$grad else u$hd);score[A]=-Inf
+  A=c(A,which.max(score));a=newton(D,A);u=direction(D,a,j,i<=5)
+ }
+ res[19:22]=c(all(which(theta!=0)%in%A),max(abs(u$grad)),max(abs(u$hd)),u$l1)
+ res[23:26]=interval(F,newton(F,A),j,i<=5)
+ res
+}
+namesout=c('id','size','winner','j','truth','allS','events','score','leak','l1',paste0('reuse_',c('est','se','cover','reject')),paste0('hold_',c('est','se','cover','reject')),'allA','scoreA','leakA','l1A',paste0('aug_',c('est','se','cover','reject')))
+out=t(vapply(seq_len(B),one,numeric(28)));colnames(out)=c(namesout,'fail','backtrack')
+print(colMeans(out,na.rm=TRUE))
+write.csv(out,sprintf('split_%d_%d_%d.csv',n,design,B),row.names=FALSE)

@@ -1,0 +1,22 @@
+files=sort(list.files(pattern='^split_[0-9]+_[0-2]_1500.csv$'));stopifnot(length(files)==6)
+ans=do.call(rbind,lapply(files,function(f){
+ d=read.csv(f);stopifnot(identical(d$id,1:1500),all(d$fail==0),all(d$backtrack==0))
+ n=as.numeric(strsplit(f,'_')[[1]][2]);h=as.numeric(strsplit(f,'_')[[1]][3])
+ x=subset(d,size>0);m=nrow(x);stopifnot(all(is.na(d$j[d$size==0])),all(is.finite(as.matrix(x))))
+ truth=ifelse(x$j==1,c(0,.5,.5)[h+1],ifelse(x$j==2,c(0,.18,-.18)[h+1],0))
+ stopifnot(all(x$truth==truth),all(x$allS<=x$allA))
+ for(k in c('reuse','hold','aug')){
+  b=x[[paste0(k,'_est')]];s=x[[paste0(k,'_se')]];cc=x[[paste0(k,'_cover')]]
+  stopifnot(all(s>0),all(cc==(abs(b-truth)<=qnorm(.975)*s)),all(x[[paste0(k,'_reject')]]==(abs(b)>qnorm(.975)*s)))
+ }
+ with(x,data.frame(n,h,m,selected1=sum(j==1),null=sum(truth==0),allS=sum(allS),allA=sum(allA),reuse=sum(reuse_cover),hold=sum(hold_cover),aug=sum(aug_cover),reusepc=100*mean(reuse_cover),holdpc=100*mean(hold_cover),augpc=100*mean(aug_cover),mcse=100*sd(aug_cover)/sqrt(m),diffse=100*sd(aug_cover-hold_cover)/sqrt(m),medratio=median(aug_se/hold_se),bias=mean(hold_est-truth),biasA=mean(aug_est-truth),leak=median(leak),leakA=median(leakA),r=median(score),rA=median(scoreA),inmiss=sum(aug_cover[allA==0]),miss=sum(allA==0),wider=sum(aug_se>hold_se)))
+}))
+print(ans);write.csv(ans,'summary.csv',row.names=FALSE)
+strata=do.call(rbind,lapply(files,function(f){
+ d=subset(read.csv(f),size>0)
+ do.call(rbind,lapply(split(d,d$truth),function(x)with(x,
+   data.frame(file=f,truth=truth[1],reports=nrow(x),covered=sum(aug_cover),
+   exclude0=sum(aug_reject),fraction_among_reports=mean(aug_reject),
+   fraction_of_all_trials=sum(aug_reject)/1500))))
+}))
+write.csv(strata,"target_groups.csv",row.names=FALSE)

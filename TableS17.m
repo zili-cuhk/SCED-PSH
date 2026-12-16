@@ -10,14 +10,19 @@ function TableS17(mode)
 %     Signals     coverage (%) of the true coefficients of the selected signals, naive and
 %                 selective, in the data sets of Cont.; Ratio: median width of the selective
 %                 interval divided by that of the naive interval
-%     False pos.  the selected inactive covariates in the data sets of Cont.: their number (over
-%                 the 200 data sets), the coverage (%) of the true value 0, naive and selective,
+%     False pos.  the selected inactive covariates in the data sets of Cont.: Valid/total, the
+%                 number with a computed selective interval over their number (over the 200
+%                 data sets), the coverage (%) of the true value 0, naive and selective,
 %                 and the percentage with a selective p-value below 0.05 (the naive p-value is
 %                 below 0.05 whenever the naive interval excludes 0)
 %     All         every selected coefficient in every data set, with the coefficient of the PSH
 %                 working model with the selected covariates as the target when a signal is
 %                 missed (RUN_SI_CELL); coverage (%), naive and selective
-%   Unbounded selective intervals count as covering.
+%   Selective intervals are counted only when they were computed (SI_VALID): a limit that is
+%   infinite is a failed inversion (INVERSIONCHECK), and such intervals, and those of the fits
+%   whose observed statistic lies outside the selection event, are left out of the coverages;
+%   the .csv file gives their number (failed_*).  The number of false positives (total of
+%   Valid/total; fp_number in the .csv file) counts every selected inactive covariate.
 %
 %   TableS17            writes output/tableS17_selective_inference.tex and .csv
 %   TableS17('check')   the same code on 2 replications of a few settings (results/check)
@@ -36,9 +41,10 @@ L = {'% Table S17. Naive and selective 95% confidence intervals after selection 
      '\begin{tabular}{rrrrrrrrrrrrrr}', '\toprule', ...
      ' & & & & & \multicolumn{3}{c}{Signals} & \multicolumn{4}{c}{False positives} & \multicolumn{2}{c}{All} \\', ...
      '\cmidrule(lr){6-8}\cmidrule(lr){9-12}\cmidrule(lr){13-14}', ...
-     '$n$ & $p$ & $\rho$ & CR & Cont. & Naive & Sel. & Ratio & No. & Naive & Sel. & $P<0.05$ & Naive & Sel. \\', ...
+     '$n$ & $p$ & $\rho$ & CR & Cont. & Naive & Sel. & Ratio & Valid/total & Naive & Sel. & $P<0.05$ & Naive & Sel. \\', ...
      '\midrule'};
-T = cell(0, 21);
+T = cell(0, 24);
+nfail = zeros(1, 3);
 worst = [0 0];  nout = 0;  nfit = 0;
 for ci = 1:2
     L{end + 1} = sprintf('\\multicolumn{14}{l}{\\textit{Case %s}} \\\\', cases(ci)); %#ok<AGROW>
@@ -58,11 +64,15 @@ for ci = 1:2
                     a = load(f{1});
                     worst = max(worst, [a.check_beta, a.check_cr]);
                     nout = nout + sum(a.done & ~a.in_event);  nfit = nfit + sum(a.done);
-                    v = si_summary(a);
+                    [v, nf] = si_summary(a);
+                    nfail = nfail + nf;
+                    s = fmt_row(v, [1 1 1 2 0 1 1 1 1 1]);
+                    s{5} = sprintf('%d/%d', v(5) - nf(2), v(5));      % false positives: valid/total
                     L{end + 1} = sprintf('%d & %d & %.2f & %d & %s \\\\', n, p, rho, round(100 * cr), ...
-                        strjoin(fmt_row(v, [1 1 1 2 0 1 1 1 1 1]), ' & ')); %#ok<AGROW>
+                        strjoin(s, ' & ')); %#ok<AGROW>
                     T(end + 1, :) = [{cases(ci), n, p, rho, round(100 * cr), id}, num2cell(v), ...
-                                     {a.N, sum(a.done), sum(a.done & ~a.in_event), a.check_beta, a.check_cr}]; %#ok<AGROW>
+                                     {a.N, sum(a.done), sum(a.done & ~a.in_event), a.check_beta, a.check_cr}, ...
+                                     num2cell(nf)]; %#ok<AGROW>
                 end
             end
         end
@@ -75,36 +85,43 @@ write_lines([base '.tex'], L);
 write_csv([base '.csv'], {'case', 'n', 'p', 'rho', 'cr', 'cell', 'contains_pct', 'signal_cp_naive', ...
                           'signal_cp_sel', 'signal_width_ratio', 'fp_number', 'fp_cp_naive', 'fp_cp_sel', ...
                           'fp_sel_p05_pct', 'all_cp_naive', 'all_cp_sel', 'N', 'fits', ...
-                          'observed_outside_event', 'check_beta', 'check_cr'}, T);
+                          'observed_outside_event', 'check_beta', 'check_cr', 'failed_signals', ...
+                          'failed_fp', 'failed_all'}, T);
 fprintf(['written %s.tex and .csv; refitted vs saved estimates %.2g, censoring rates %.2g; ', ...
-         'observed statistic outside the selection event in %d of %d fits\n'], base, worst(1), ...
-        worst(2), nout, nfit);
+         'observed statistic outside the selection event in %d of %d fits; intervals not computed ', ...
+         '(failed inversions): %d of the signals, %d of the false positives, %d in all\n'], base, ...
+        worst(1), worst(2), nout, nfit, nfail(1), nfail(2), nfail(3));
 end
 
 
-function v = si_summary(a)
+function [v, nf] = si_summary(a)
 % [Cont., signals CP naive, CP sel., width ratio, FP number, FP CP naive, FP CP sel.,
-%  FP selective P < 0.05, all CP naive, all CP sel.] of one setting (percentages)
+%  FP selective P < 0.05, all CP naive, all CP sel.] of one setting (percentages); the coverages
+%  over the computed selective intervals (SI_VALID); nf = number of intervals not computed
+%  [signals, false positives, all]
 sel = ~isnan(a.est);
 act = false(a.p, 1);  act(a.act) = true;
 cont = repmat(a.contains_truth, a.p, 1);
+ok = si_valid(a.lo, a.hi, a.in_event);
 cn = a.naive_lo <= a.target & a.target <= a.naive_hi;
 cs = a.lo <= a.target & a.target <= a.hi;
 wn = a.naive_hi - a.naive_lo;
 ws = a.hi - a.lo;
 sig = sel & cont & repmat(act, 1, a.N);
 fp = sel & cont & repmat(~act, 1, a.N);
+sigv = sig & ok;  fpv = fp & ok;  selv = sel & ok;
+nf = [sum(sig(:) & ~ok(:)), sum(fp(:) & ~ok(:)), sum(sel(:) & ~ok(:))];
 v = nan(1, 10);
 v(1) = 100 * mean(a.contains_truth(a.fitok));
-if any(sig(:))
-    v(2) = 100 * mean(cn(sig));  v(3) = 100 * mean(cs(sig));
-    v(4) = median(ws(sig)) / median(wn(sig));
+if any(sigv(:))
+    v(2) = 100 * mean(cn(sigv));  v(3) = 100 * mean(cs(sigv));
+    v(4) = median(ws(sigv)) / median(wn(sigv));
 end
 v(5) = sum(fp(:));
-if any(fp(:))
-    v(6) = 100 * mean(cn(fp));  v(7) = 100 * mean(cs(fp));  v(8) = 100 * mean(a.pval(fp) < 0.05);
+if any(fpv(:))
+    v(6) = 100 * mean(cn(fpv));  v(7) = 100 * mean(cs(fpv));  v(8) = 100 * mean(a.pval(fpv) < 0.05);
 end
-if any(sel(:))
-    v(9) = 100 * mean(cn(sel));  v(10) = 100 * mean(cs(sel));
+if any(selv(:))
+    v(9) = 100 * mean(cn(selv));  v(10) = 100 * mean(cs(selv));
 end
 end

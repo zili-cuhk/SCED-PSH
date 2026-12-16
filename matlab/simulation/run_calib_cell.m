@@ -1,6 +1,6 @@
 function res = run_calib_cell(id, out_dir, N, fit_dir, alphas, Bboot, nbig)
 %RUN_CALIB_CELL  SCED with the error-calibrated screening threshold (Section 2.7 and Proposition 3
-%   of the paper; Supplementary Section S3.15 and Table S20) in cell id of PAPER_CELLS (data from
+%   of the paper; Supplementary Section S3.14 and Table S19) in cell id of PAPER_CELLS (data from
 %   the PSH model), on the data sets of Tables 1-2.
 %
 %   res = RUN_CALIB_CELL(id, out_dir, N, fit_dir)

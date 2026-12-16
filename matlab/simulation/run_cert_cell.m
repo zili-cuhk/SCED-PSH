@@ -1,7 +1,8 @@
 function res = run_cert_cell(id, out_dir, N, fit_dir, kkt_dir)
 %RUN_CERT_CELL  Explicit ranges of gamma and kappa (Section 2.8 and Proposition 5 of the paper;
-%   Supplementary Section S3.18 and Tables S26-S27) in cell id of PAPER_CELLS (data from the PSH
-%   model), on the data sets of Tables 1-2 and of the larger dimensions.
+%   used by the fit diagnostics of Supplementary Section S3.17, FITDIAGNOSTICS) in cell id of
+%   PAPER_CELLS (data from the PSH model), on the data sets of Tables 1-2 and of the larger
+%   dimensions.
 %
 %   res = RUN_CERT_CELL(id, out_dir, N, fit_dir)
 %   res = RUN_CERT_CELL(id, out_dir, N, fit_dir, kkt_dir)

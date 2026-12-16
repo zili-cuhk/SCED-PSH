@@ -1,7 +1,7 @@
 function o = hbx_debias(X, Delta, Iota, Z, folds_lasso, folds_node, opt)
 %HBX_DEBIAS  Debiased confidence intervals of Hou, Bradic and Xu (2019, Electronic Journal of
 %   Statistics 13:4449-4507) for every coefficient of the Fine-Gray model (Supplementary Section
-%   S3.16 and Table S22).
+%   S3.15 and Table S21).
 %
 %   o = HBX_DEBIAS(X, Delta, Iota, Z, folds_lasso, folds_node)
 %   o = HBX_DEBIAS(..., opt)

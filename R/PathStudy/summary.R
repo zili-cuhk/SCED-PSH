@@ -1,0 +1,10 @@
+files=c('path_300.csv','path_1000.csv','ipcw_300.csv','ipcw_1000.csv')
+ans=do.call(rbind,lapply(files,function(file){
+ d=read.csv(file);stopifnot(nrow(d)==3000,identical(d$id,1:3000))
+ a=subset(d,status=='ok')
+ stopifnot(all(a$minmargin>0),all(a$keep3==1),all(a$covered==(a$pivot>=.025 & a$pivot<=.975)),all(a$pivot<=1&a$pivot>=0))
+ report=nrow(a);rate=mean(a$covered)
+ cbind(data.frame(file,total=nrow(d),selected=sum(d$keep3,na.rm=TRUE),outside=sum(d$status=='outside'),other=sum(!d$status%in%c('ok','outside','not_selected')),report,early=sum(a$early),drop=sum(a$dropped),wald=sum(a$wald),path=sum(a$covered),waldpct=mean(a$wald)*100,pathpct=rate*100,mcse=sqrt(rate*(1-rate)/report)*100),data.frame(both=sum(a$covered*a$wald),path_only=sum(a$covered*(1-a$wald)),wald_only=sum((1-a$covered)*a$wald),neither=sum((1-a$covered)*(1-a$wald))))
+}))
+stopifnot(all(ans$report+ans$outside==ans$selected),all(ans$other==0))
+print(ans);write.csv(ans,'summary.csv',row.names=FALSE)

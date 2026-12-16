@@ -1,6 +1,6 @@
 function res = run_kkt_cell(id, out_dir, N, fit_dir, alphas, Bboot)
 %RUN_KKT_CELL  SCED with the KKT-calibrated screening threshold (Section 2.7 and Proposition 4 of
-%   the paper; Supplementary Section S3.17 and Tables S23-S25) in cell id of PAPER_CELLS (data from
+%   the paper; Supplementary Section S3.16 and Tables S22-S24) in cell id of PAPER_CELLS (data from
 %   the PSH model), on the data sets of Tables 1-2 and of the larger dimensions.
 %
 %   res = RUN_KKT_CELL(id, out_dir, N, fit_dir)

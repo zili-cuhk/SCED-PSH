@@ -1,5 +1,6 @@
 results/
 output/
 data/
+R/Run.*
 *.asv
 .DS_Store

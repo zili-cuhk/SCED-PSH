@@ -3,7 +3,8 @@
 #
 # Every table and figure has its own MATLAB file in this folder (Figure1.m, ..., FigureS1.m; see
 # README.md).  Each computes the results it needs that are not yet saved in results/ and writes
-# the display to output/.  This script runs them from a shell:
+# the display to output/; InversionCheck.m and FitDiagnostics.m give numbers quoted in
+# Supplementary Sections S3.12 and S3.17.  This script runs them from a shell:
 #
 #   bash run_all.sh check        tests, and every display file on a miniature of its computations
 #                                (a few minutes); must pass before the full run
@@ -14,8 +15,14 @@
 #   bash run_all.sh stop         stop the MATLAB processes of the run (it resumes where it stopped)
 #   bash run_all.sh displays     every display file now, in the foreground (computations missing
 #                                in results/ are done first, in this one process)
-#   bash run_all.sh Table1       one display file (Figure1, ..., FigureS1), in the foreground;
-#                                bash run_all.sh Table1 check runs it in check mode
+#   bash run_all.sh Table1       one display file (Figure1, ..., FigureS1, InversionCheck,
+#                                FitDiagnostics), in the foreground; bash run_all.sh Table1 check
+#                                runs it in check mode
+#   bash run_all.sh FixedR       Supplementary Section S3.18 (FixedR.m; a few minutes), in the
+#                                foreground; bash run_all.sh FixedR check on a miniature
+#
+# Tables S25-S28 (Supplementary Sections S3.19-S3.21) come from the R programs in R/:
+#   sh R/run_R.sh, then python3 R/export_tables.py R/Run.<name>   (README.md)
 #
 # Tables 4 and S8-S10 (Section 4) need the public GSE5479 files in data/GSE5479 (README.md).
 # Simulation results: results/psh (data from the PSH model, Section 3) and results/csh (data from
@@ -96,7 +103,7 @@ displays() {
   exit $?
 }
 
-one() {                # one DISPLAY [check]
+one() {                # one DISPLAY [check]   (also InversionCheck, FitDiagnostics, FixedR)
   [ -e "$here/$1.m" ] || { echo "no display file $1.m in $here"; exit 2; }
   find_matlab
   if [ "$2" = "check" ]; then cmd="$1('check');"; else cmd="$1;"; fi
@@ -226,7 +233,7 @@ case "$1" in
     ;;
   displays) displays ;;
   worker) worker "$2" ;;
-  Figure[0-9]*|Table[0-9]*|TableS[0-9]*) one "$1" "$2" ;;
+  Figure[0-9]*|Table[0-9]*|TableS[0-9]*|InversionCheck|FitDiagnostics|FixedR) one "$1" "$2" ;;
   ''|[0-9]*) full "$1" ;;
   *) echo "unknown command '$1' (see the comments at the top of run_all.sh)"; exit 2 ;;
 esac

@@ -1,0 +1,16 @@
+files=c('path_300','path_1000','ipcw_300','ipcw_1000')
+results=do.call(rbind,lapply(files,function(f){
+ a=read.csv(paste0('union_',f,'.csv'));b=read.csv(paste0('intervals_',f,'.csv'))
+ stopifnot(identical(a$id,b$id),all(a$covered==(a$left<=0 & a$right>=0)),max(abs(a$ratio-(a$right-a$left)/b$waldlength))<1e-7)
+ data.frame(f,m=nrow(a),u=sum(a$covered),pct=mean(a$covered)*100,mc=100*sqrt(mean(a$covered)*(1-mean(a$covered))/nrow(a)),med=median(a$ratio),p90=unname(quantile(a$ratio,.9)),shorter=sum(a$ratio<b$ratio))
+}))
+print(results);write.csv(results,'union_summary.csv',row.names=FALSE)
+hold=do.call(rbind,lapply(c(0,4),function(h)do.call(rbind,lapply(c(300,1000),function(n){
+ d=read.csv(sprintf('holdout_%d_%d.csv',n,h));a=subset(d,status=='ok')
+ stopifnot(nrow(d)==3000,identical(d$id,1:3000),all(d$status%in%c('not_selected','outside','ok')),all(a$keep3==1),all(a$minmargin>0),all(a$covered==(a$pleft<=0 & a$pright>=0)),all(a$union_includes0==(a$uleft<=0 & a$uright>=0)))
+ theta=h/sqrt(n);m=nrow(a)
+ pc=sum(a$pleft<=theta & a$pright>=theta);uc=sum(a$uleft<=theta & a$uright>=theta)
+ pr=sum(a$covered==0);ur=sum(a$union_includes0==0)
+ data.frame(n,h,sel=sum(d$keep3),outside=sum(d$status=='outside'),m,pc,uc,pathcov=100*pc/m,ucov=100*uc/m,pr,ur,pathrej=100*pr/m,urej=100*ur/m,uncond=100*ur/nrow(d),pathratio=median((a$pright-a$pleft)*sqrt(n)/(2*qnorm(.975)*a$se)),uratio=median(a$ratio),mcse=100*sqrt(uc/m*(1-uc/m)/m),rejectionse=100*sqrt(ur/m*(1-ur/m)/m),pairedse=100*sd(a$covered-a$union_includes0)/sqrt(m))
+}))))
+print(hold);write.csv(hold,'holdout_summary.csv',row.names=FALSE)

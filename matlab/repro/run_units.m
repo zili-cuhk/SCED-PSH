@@ -32,24 +32,27 @@ function run_units(o, kind, ids)
 %                   after its first sweep, in cells ids (RUN_SI_CELL on the fits of RUN_SCED_CELL;
 %                   Tables S17 and S18; computes the 'sced' unit first if it is missing)
 %          'gse'    GSE5479 analyses ids (1 main, 2-4 sensitivity analyses; GSE5479_UNIT)
-%          'deff'   design effect of the score of the inactive covariates in cells ids
-%                   (RUN_DEFF_CELL; Table S19; one large sample per cell)
 %          'cal'    SCED with the error-calibrated screening threshold, alpha = 0.05 and 0.2, and
 %                   selective inference after it, in cells ids (RUN_CALIB_CELL on the data sets
-%                   and initial values of RUN_SCED_CELL; Tables S20-S21; computes the 'sced' unit
+%                   and initial values of RUN_SCED_CELL; Tables S19-S20; computes the 'sced' unit
 %                   first if it is missing)
 %          'dbx'    debiased intervals of Hou, Bradic and Xu (2019) for every coefficient, in cells
-%                   ids (RUN_DEBIAS_CELL on the data sets of RUN_SCED_CELL; Table S22; computes the
+%                   ids (RUN_DEBIAS_CELL on the data sets of RUN_SCED_CELL; Table S21; computes the
 %                   'sced' unit first if it is missing)
 %          'kkt'    SCED with the KKT-calibrated screening threshold, alpha = 0.05 and 0.2, with
 %                   curvature steps, and selective inference after it and after the default rule,
 %                   in cells ids (RUN_KKT_CELL on the data sets and initial values of
-%                   RUN_SCED_CELL; Tables S23-S25; computes the 'sced' unit first if it is missing)
+%                   RUN_SCED_CELL; Tables S22-S24; computes the 'sced' unit first if it is missing)
 %          'cert'   explicit ranges of gamma and kappa for the true active set (Proposition 5), and
 %                   whether the pairs chosen by the default rule and by the KKT-calibrated rule
 %                   lie in them, in cells ids (RUN_CERT_CELL on the data sets of RUN_SCED_CELL and
-%                   the fits of RUN_KKT_CELL; Tables S26-S27; computes the 'kkt' unit first if it
-%                   is missing)
+%                   the fits of RUN_KKT_CELL; used by the 'rev' unit; computes the 'kkt' unit first
+%                   if it is missing)
+%          'rev'    the selection event at the true model, the line search of Algorithm 1 and the
+%                   identification of the certified solution, in cells ids (RUN_REVIEW_CELL on the
+%                   data sets and initial values of RUN_SCED_CELL and the results of
+%                   RUN_CERT_CELL; FITDIAGNOSTICS, Supplementary Section S3.17; computes the
+%                   'cert' unit first if it is missing)
 %          'gsesi'  selective inference for the main GSE5479 analysis (id 1; GSE5479_UNIT)
 %          'boot'   GSE5479 bootstrap, units ids of GSE5479_SETTINGS().chunk resamples each
 %
@@ -58,8 +61,8 @@ function run_units(o, kind, ids)
 %   on one computational thread, as in the paper (the computing times of Figure 6).  In check
 %   mode only the cells o.cells are computed.
 if strcmp(kind, 'main') && strcmp(o.rule, 'default'), kind = 'sced'; end   % SCED_RULE=default
-simk = {'sced', 'main', 'comp', 'pilot', 'thr', 'crit', 'lam', 'se', 'pre', 'tun', 'ctun', 'si', 'deff', 'cal', 'dbx', 'kkt', ...
-        'cert'};
+simk = {'sced', 'main', 'comp', 'pilot', 'thr', 'crit', 'lam', 'se', 'pre', 'tun', 'ctun', 'si', 'cal', 'dbx', 'kkt', ...
+        'cert', 'rev'};
 if o.check && any(strcmp(kind, simk))
     ids = intersect(ids, o.cells);
 end
@@ -121,10 +124,6 @@ for id = todo
         case 'si'
             run_units(o, 'sced', id);
             run_si_cell(id, fullfile(o.sim, 'si'), o.N, o.sim);
-        case 'deff'
-            run_units(o, 'sced', id);
-            if o.check, nb = 2e4; else, nb = 1e5; end
-            run_deff_cell(id, fullfile(o.sim, 'deff'), o.sim, nb, nb);
         case 'cal'
             run_units(o, 'sced', id);
             if o.check, nb = 2e4; else, nb = 1e5; end
@@ -138,6 +137,9 @@ for id = todo
         case 'cert'
             run_units(o, 'kkt', id);
             run_cert_cell(id, fullfile(o.sim, 'cert'), o.N, o.sim, fullfile(o.sim, 'kkt'));
+        case 'rev'
+            run_units(o, 'cert', id);
+            run_review_cell(id, fullfile(o.sim, 'review'), o.N, o.sim, fullfile(o.sim, 'cert'));
         case {'gse', 'boot', 'gsesi'}
             gse5479_unit(o, kind, id);
         otherwise

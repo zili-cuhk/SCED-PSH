@@ -3,8 +3,8 @@ function paths_figure(res_dir, which, file)
 %   of beta_1 (active, beta_1 = -0.5) and beta_3 (inactive) over gamma or kappa, the other shape
 %   parameter held at its selected value, for n = 300 and n = 500 (Case A, p = 10, rho = 0.25,
 %   25% censoring; results of RUN_PATHS_CELL).  One thin orange line per replication, the
-%   average over the 200 replications in green; for gamma (log scale) the range of the
-%   candidate set (SCED_DEFAULT_CFG) is shaded in grey.
+%   average over the 200 replications in green; the range of the candidate set (SCED_DEFAULT_CFG)
+%   is shaded in grey.
 d = dir(fullfile(res_dir, 'cell*_paths.mat'));
 if isempty(d)
     fprintf('no path results (cell*_paths.mat): %s skipped\n', file);
@@ -47,14 +47,15 @@ for i = 1:numel(P)
         end
         if strcmp(which, 'gamma')
             patch(ax, band([1 2 2 1]), yl([1 1 2 2]), [0.91 0.91 0.91], 'EdgeColor', 'none');
+        else                                    % the candidate values of kappa
+            kb = [min(cfg.kappa_grid), max(cfg.kappa_grid)];
+            patch(ax, kb([1 2 2 1]), yl([1 1 2 2]), [0.91 0.91 0.91], 'EdgeColor', 'none');
         end
         plot(ax, x, Yj, 'Color', [0.99 0.78 0.58], 'LineWidth', 0.4);
         plot(ax, x, mean(Yj, 2), 'Color', [0.10 0.55 0.20], 'LineWidth', 1.6);
         if strcmp(which, 'gamma'), set(ax, 'XScale', 'log'); end
         xlim(ax, [min(x) max(x)]);
-        if jj == 1 || max(abs(Yj(:))) < 1e-3 || strcmp(which, 'gamma')
-            ylim(ax, yl);                       % otherwise (kappa, beta_3 not all zero): automatic
-        end
+        ylim(ax, yl);
         set(ax, 'Layer', 'top');
         set(ax, 'FontSize', 8, 'Box', 'on');
         xlabel(ax, xl, 'FontSize', 10);
