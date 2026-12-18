@@ -1,20 +1,12 @@
 function [V, aux] = fg_sandwich(ZS, F, bS, lam, kap, th, penS, psi_term, curv)
-%FG_SANDWICH  Fine and Gray (1999) robust covariance of the coefficients in ZS.
+%FG_SANDWICH  Fine-Gray robust covariance of the coefficients in ZS.
 %
-%   V = FG_SANDWICH(ZS, F, bS)                       % unpenalized (e.g. refitted / oracle) fit
-%   V = FG_SANDWICH(ZS, F, bS, lam, kap, th, penS)   % SCED fit on its selected set (S1.5)
-%   V = FG_SANDWICH(..., penS, psi_term, curv)       % curv = 'lqa' (default) or 'ee'
-%
-%     V = A^{-1} * sum_i (eta_i + psi_i)(eta_i + psi_i)' * A^{-1}        (sum scale)
-%     A = I_n(b) + (n/2) * lam * diag(c_j)   with the curvature of the penalty on the sum scale
-%         (Q*n/2 = -l_n + (n/2)*lam*sum psi):
-%           curv = 'lqa'  c_j = psi'(|b_j|)/|b_j|  (local quadratic approximation, Algorithm 1;
-%                         the standard errors of the paper)
-%           curv = 'ee'   c_j = psi''(|b_j|)       (Jacobian of the penalized estimating
-%                         equation; Supplementary Section S3.10)
-%     eta_i : IPCW martingale contribution  int (Z_i - Zbar(u)) w_i(u) dM_i(u)
-%     psi_i : correction for the Kaplan-Meier estimate of G (psi_term = true, default)
-%   Validated by Monte Carlo under a true PSH model: coverage 0.94-0.96 (see README).
+%   V = FG_SANDWICH(ZS, F, bS)                       unpenalized fit
+%   V = FG_SANDWICH(ZS, F, bS, lam, kap, th, penS)   SCED fit on its selected set
+%   V = FG_SANDWICH(..., penS, psi_term, curv)
+%     psi_term   correction for the Kaplan-Meier estimate of the censoring distribution
+%                (default true)
+%     curv       curvature of the penalty: 'lqa' (default) or 'ee'
 
 [n, s] = size(ZS);
 if nargin < 4 || isempty(lam), lam = 0; end
@@ -27,7 +19,7 @@ bS = bS(:);
 penS = logical(penS(:));
 
 [~, ~, H, ax] = fg_hess(bS, ZS, F);
-Zb = ax.Zb; e = ax.e; r = ax.r;                  % common scale cancels in e.*r products
+Zb = ax.Zb; e = ax.e; r = ax.r;
 A = (n / 2) * H;
 if lam > 0
     w = zeros(s, 1);
@@ -44,28 +36,40 @@ if lam > 0
 end
 
 gi = F.g;
-a = cumsum(r);                                   % sum_{event groups k <= g}  dLambda
-Abar = cumsum(r .* Zb, 1);                       % sum_{k <= g} Zbar_k dLambda
+a = cumsum(r);
+Abar = cumsum(r .* Zb, 1);
 rG = r .* F.Gleft;
-bincl = flipud(cumsum(flipud(rG)));
-b = [bincl(2:end); 0];                           % sum_{k > g} G_k dLambda
-Bincl = flipud(cumsum(flipud(rG .* Zb), 1));
-Bbar = [Bincl(2:end, :); zeros(1, s)];           % sum_{k > g} G_k Zbar_k dLambda
+bincl = flipud(cumsum(flipud(rG), 1));
+b = [bincl(2:end, :); zeros(1, F.L)];
+Bbar = cell(F.L, 1);
+T = zeros(n, s);
+for l = 1:F.L
+    Bincl = flipud(cumsum(flipud(rG(:, l) .* Zb), 1));
+    Bbar{l} = [Bincl(2:end, :); zeros(1, s)];
+    il = F.strata == l;
+    T(il, :) = F.icomp(il) .* (b(gi(il), l) .* ZS(il, :) - Bbar{l}(gi(il), :));
+end
 
 eta_i = double(F.ev) .* (ZS - Zb(gi, :)) ...
-      - e .* (a(gi) .* ZS - Abar(gi, :) + F.icomp .* (b(gi) .* ZS - Bbar(gi, :)));
+      - e .* (a(gi) .* ZS - Abar(gi, :) + T);
 U = eta_i;
 
 if psi_term
-    ce0 = full(F.M * (F.icomp .* e));
-    ce1 = full(F.M * ((F.icomp .* e) .* ZS));
-    C0 = [0; cumsum(ce0(1:end-1))];               % competing events strictly before ux(k)
-    C1 = [zeros(1, s); cumsum(ce1(1:end-1, :), 1)];
-    Qk = b .* C1 - Bbar .* C0;                    % q(u) of Fine and Gray (sum scale)
-    R = F.atrisk;
-    jump = Qk ./ R;
-    cumQ = cumsum((F.dC ./ R.^2) .* Qk, 1);
-    psi_i = double(F.cens) .* jump(gi, :) - cumQ(gi, :);
+    psi_i = zeros(n, s);
+    for l = 1:F.L
+        ce = F.icompS(:, l) .* e;
+        ce0 = full(F.M * ce);
+        ce1 = full(F.M * (ce .* ZS));
+        C0 = [0; cumsum(ce0(1:end-1))];
+        C1 = [zeros(1, s); cumsum(ce1(1:end-1, :), 1)];
+        Qk = b(:, l) .* C1 - Bbar{l} .* C0;
+        R = F.atrisk(:, l);
+        R(R == 0) = Inf;
+        jump = Qk ./ R;
+        cumQ = cumsum((F.dC(:, l) ./ R.^2) .* Qk, 1);
+        il = F.strata == l;
+        psi_i(il, :) = double(F.cens(il)) .* jump(gi(il), :) - cumQ(gi(il), :);
+    end
     U = eta_i + psi_i;
 end
 

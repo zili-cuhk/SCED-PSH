@@ -1,23 +1,14 @@
 function FixedR(mode, size_)
-%FIXEDR  Supplementary Section S3.18, "Selection and coverage under fixed tuning": condition (R)
-%   of Theorem 3 at a prespecified signed model containing a null covariate.  The code is in
-%   matlab/fixedR; results go to results/fixedR and displays to output/fixedR.
+%FIXEDR  Supplementary Section S3.18: selection and coverage under fixed tuning.
 %
-%   FixedR('calibrate')   tau_C for 45% censoring (FIXEDR_CALIBRATE)
-%   FixedR('preflight')   10 checks per setting on independent streams (FIXEDR_PREFLIGHT); stops
-%                         with an error when a check fails
-%   FixedR('batch1')      the initial batch: 1000 replications in each of the six settings, both
-%                         values of gamma (FIXEDR_BATCH)
-%   FixedR('decide')      the one decision after the initial batch: the settings with m < 100 for
-%                         an interval type at a value of gamma get the extra batch (FIXEDR_DECIDE)
-%   FixedR('batch2')      the extra batch, 4000 replications, for those settings
-%   FixedR('summary')     output/fixedR/fixedR_summary.csv and fixedR_table.tex (FIXEDR_SUMMARY)
+%   FixedR('calibrate')   censoring parameter for 45% censoring
+%   FixedR('preflight')   checks on independent streams
+%   FixedR('batch1')      1000 replications in each setting
+%   FixedR('decide')      the settings that get the extra batch
+%   FixedR('batch2')      the extra batch, 4000 replications
+%   FixedR('summary')     output/fixedR/fixedR_summary.csv and fixedR_table.tex
 %   FixedR('all')         all of the above, in this order (the default)
-%   FixedR(mode, 'check') the same code on a miniature (results/fixedR_check); FixedR('check')
-%                         is FixedR('all', 'check')
-%
-%   Configuration, seeds and streams: FIXEDR_CONFIG.  Replication-level results:
-%   results/fixedR/batch<b>/fixedR_n<n>_p<p>.mat.
+%   FixedR(mode, 'check') the same on a miniature (results/fixedR_check)
 if nargin < 1 || isempty(mode), mode = 'all'; end
 if nargin < 2, size_ = ''; end
 if strcmpi(mode, 'check'), mode = 'all'; size_ = 'check'; end
@@ -26,7 +17,7 @@ c = fixedR_config(size_);
 if ~exist(c.res, 'dir'), mkdir(c.res); end
 if ~exist(c.out, 'dir'), mkdir(c.out); end
 w = warning('off', 'MATLAB:nearlySingularMatrix');
-restore = onCleanup(@() warning(w)); %#ok<NASGU>
+restore = onCleanup(@() warning(w));  %#ok<NASGU>
 switch lower(mode)
     case 'calibrate'
         write_version(c);
@@ -60,15 +51,14 @@ switch lower(mode)
 end
 end
 
-
 function write_version(c)
 % MATLAB version, platform and date of the run (c.out/fixedR_matlab_version.txt)
 v = ver();
 L = {sprintf('MATLAB %s', version()), sprintf('computer: %s', computer()), ...
      sprintf('date: %s', datestr(now, 31)), sprintf('maxNumCompThreads: %d', maxNumCompThreads), ...
-     'products:'}; %#ok<TNOW1,DATST>
+     'products:'};  %#ok<TNOW1,DATST>
 for i = 1:numel(v)
-    L{end + 1} = sprintf('  %s %s %s', v(i).Name, v(i).Version, v(i).Release); %#ok<AGROW>
+    L{end + 1} = sprintf('  %s %s %s', v(i).Name, v(i).Version, v(i).Release);  %#ok<AGROW>
 end
 fid = fopen(fullfile(c.out, 'fixedR_matlab_version.txt'), 'w');
 fprintf(fid, '%s\n', L{:});

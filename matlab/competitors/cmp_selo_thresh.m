@@ -1,9 +1,6 @@
 function b = cmp_selo_thresh(u, lam, tau)
 %CMP_SELO_THRESH  SELO thresholding rule (Dicker, Huang and Lin, 2013): the global minimizer of
-%       (1/2) (b - u)^2 + P(|b|),   P(t) = lam / log(2) * log((2 t + tau) / (t + tau)),
-%   elementwise in u (lam scalar or of the size of u).  The stationary points solve a cubic; b = 0
-%   is returned without root finding when |u| is below a bound that guarantees it
-%   (log(1 + x) >= x / (1 + x) gives P(t) >= lam/log(2) * t / (2 t + tau)).
+%   (b - u)^2/2 + lam/log(2) log((2|b| + tau)/(|b| + tau)).
 b = zeros(size(u));
 if isscalar(lam), lam = lam * ones(size(u)); end
 lp = lam / log(2);

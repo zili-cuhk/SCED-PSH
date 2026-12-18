@@ -1,9 +1,7 @@
 function [beta, it] = psh_newton(Z, F, beta0, ridge, tol, maxit)
-%PSH_NEWTON  Unpenalized PSH (Fine-Gray) estimator, or ridge-PSH when ridge > 0, by damped
-%   Newton steps on l(beta) + ridge*||beta||^2.  Used as the initial value when p is small
-%   relative to the number of cause-1 events.
+%PSH_NEWTON  Unpenalized (or ridge) PSH estimator by damped Newton steps.
 %
-%   [beta, it] = PSH_NEWTON(Z, F)               % unpenalized MLE from 0
+%   [beta, it] = PSH_NEWTON(Z, F)
 %   [beta, it] = PSH_NEWTON(Z, F, beta0, ridge, tol, maxit)
 
 p = size(Z, 2);
@@ -21,7 +19,7 @@ for it = 1:maxit
     Hr = H + 2 * ridge * eye(p);
     step = Hr \ gr;
     s = 1;
-    while true                                  % Armijo backtracking
+    while true
         nb = beta - s * step;
         fn = fg_core(Z * nb, F) + ridge * (nb' * nb);
         if fn <= obj - 1e-4 * s * (gr' * step) || s < 1e-10

@@ -1,8 +1,5 @@
 function fixedR_csv(file, hdr, T)
-%FIXEDR_CSV  Writes the cell array T (rows x numel(hdr)) as a .csv file with header hdr.
-%   Numbers are written with %.10g; NaN (a zero denominator or a quantity not available) is
-%   written as NA; logical values as 0/1; character entries as they are.  With no rows, only the
-%   header is written.
+%FIXEDR_CSV  Writes the cell array T as a .csv file with header hdr (NaN as NA).
 if size(T, 2) ~= numel(hdr)
     error('fixedR_csv:size', '%d columns but %d names', size(T, 2), numel(hdr));
 end

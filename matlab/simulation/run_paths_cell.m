@@ -2,16 +2,7 @@ function out = run_paths_cell(n, p, rho, cr, signal, N, seed, out_dir, tag, desi
 %RUN_PATHS_CELL  Coefficient paths over gamma and over kappa (Figures 4 and 5).
 %
 %   out = RUN_PATHS_CELL(n, p, rho, cr, signal, N, seed, out_dir, tag)
-%   out = RUN_PATHS_CELL(..., design)   design 'psh' (default) or 'csh' of GEN_CR_DATA
-%   Replication r generates its data exactly as SCED_SIM does with the same seed (substream r
-%   of an 'mrg32k3a' stream; the design of PAPER_CELLS), takes the same initial
-%   value and selects (gamma, kappa) on the candidate set of SCED_DEFAULT_CFG by the EBIC of
-%   eq. (10) with xi = 1.
-%   SCED is then refitted from that initial value over gamma from 1e-4 to 0.01 (41 log-spaced
-%   values, 20 per decade; the candidate set has gamma from 5.0e-4 to 4.57e-3) with kappa held at
-%   its selected value (Figure 4), and over kappa = 0.001, 0.002, ..., 0.1 with gamma held at its
-%   selected value (Figure 5; the candidate set has kappa up to 0.07).
-%   Saved as <tag>_paths.mat in out_dir.
+%   out = RUN_PATHS_CELL(..., design)
 
 cfg = sced_default_cfg();
 if nargin >= 10 && ~isempty(design), cfg.model = design; end
@@ -27,8 +18,8 @@ Sigma = rho .^ abs(ix - ix');
 Rchol = chol(Sigma);
 tau = calibrate_tau(Beta, Beta2, cfg.model, cfg.p0, Sigma, cr, 2e5, seed + 1e6);
 truth = pseudo_true(Beta, Beta2, cfg.model, cfg.p0, Sigma, tau, 2e5, seed + 2e6);
-gamma_path = logspace(-4, -2, 41);                % 1e-4 to 0.01, log-spaced
-kappa_path = (1:100) / 1000;                       % 0.001 to 0.1
+gamma_path = logspace(-4, -2, 41);
+kappa_path = (1:100) / 1000;
 fitopt = struct('blocks', {{(1:p)'}}, 't0', cfg.t0, 'tol', cfg.tol, 'kkt_tol', cfg.kkt_tol, ...
                 'maxit', cfg.maxit);
 
@@ -38,7 +29,7 @@ ghat = nan(1, N); khat = nan(1, N); Bsel = zeros(p, N); cens = zeros(1, N);
 
 stream = RandStream('mrg32k3a', 'Seed', seed);
 prev = RandStream.setGlobalStream(stream);
-restore = onCleanup(@() RandStream.setGlobalStream(prev)); %#ok<NASGU>
+restore = onCleanup(@() RandStream.setGlobalStream(prev));  %#ok<NASGU>
 for r = 1:N
     stream.Substream = r;
     Z = randn(n, p) * Rchol;

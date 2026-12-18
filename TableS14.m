@@ -1,22 +1,8 @@
 function TableS14(mode)
-%TABLES14  Supplementary Table S14: three sandwich standard errors for the active coefficients
-%   beta_1, beta_2 and beta_6 in Case A (Supplementary Section S3.10), on the SCED fits of Table 3,
-%   with the default rule (RUN_SCED_CELL; REPRO_SETUP; cells 13-16, 21-24, 29-32, 37-40 of
-%   PAPER_CELLS, data from the PSH model, 200 replications):
-%     LQA    the curvature of the local quadratic approximation (the standard errors of Table 3)
-%     EE     the Jacobian of the penalized estimating equation
-%     Refit  an unpenalized PSH refit on the selected set and its Fine-Gray sandwich
-%   all with the IPCW correction (RUN_SE_CELL).  For each coefficient, over the replications in
-%   which it was selected: SD (empirical standard deviation of the SCED estimates, or of the
-%   refitted estimates for Refit), ASE (average standard error), ASE/SD and CP (coverage of the
-%   95% Wald interval for the true coefficient).  The table averages over (rho, p) and the three
-%   coefficients for each n and censoring rate; CP range = smallest and largest coverage.
+%TABLES14  Supplementary Table S14: three sandwich standard errors for the active coefficients.
 %
-%   TableS14            writes output/tableS14_sandwich.tex and .csv (every setting and coefficient)
-%   TableS14('check')   the same code on 2 replications of a few settings (results/check)
-%
-%   Computation: RUN_SE_CELL in the 16 settings of Case A (and RUN_SCED_CELL if missing); a few
-%   minutes on one core.
+%   TableS14            writes output/tableS14_sandwich.tex and .csv
+%   TableS14('check')   the same on 2 replications of a few settings (results/check)
 if nargin < 1, mode = ''; end
 addpath(genpath(fullfile(fileparts(mfilename('fullpath')), 'matlab')));
 o = repro_setup(mode);
@@ -31,8 +17,8 @@ end
 types = {'LQA', 'EE', 'Refit'};
 coefs = [1 2 6];
 T = cell(0, 13);
-G = zeros(0, 3);                       % n, censoring rate, type of each row of X
-X = zeros(0, 4);                       % SD, ASE, ASE/SD, CP
+G = zeros(0, 3);
+X = zeros(0, 4);
 worst = 0;  nbad = 0;  nsel = 0;
 for k = 1:numel(d)
     a = load(fullfile(d(k).folder, d(k).name));
@@ -57,10 +43,10 @@ for k = 1:numel(d)
                 cp = mean(b - 1.96 * s <= t0 & b + 1.96 * s >= t0);
                 v = [sdv, mean(s), mean(s) / sdv, cp];
             end
-            X(end + 1, :) = v; %#ok<AGROW>
-            G(end + 1, :) = [a.n, round(100 * a.target_cr), q]; %#ok<AGROW>
+            X(end + 1, :) = v;  %#ok<AGROW>
+            G(end + 1, :) = [a.n, round(100 * a.target_cr), q];  %#ok<AGROW>
             T(end + 1, :) = {a.cell, a.n, a.p, a.rho, round(100 * a.target_cr), sprintf('beta%d', j), ...
-                             types{q}, mean(sel), numel(b), v(1), v(2), v(3), v(4)}; %#ok<AGROW>
+                             types{q}, mean(sel), numel(b), v(1), v(2), v(3), v(4)};  %#ok<AGROW>
         end
     end
 end
@@ -91,9 +77,9 @@ for n = [300 500]
             if first, c1 = sprintf('%d', n);  c2 = sprintf('%d\\%%', cr);  first = false;
             else, c1 = '';  c2 = ''; end
             L{end + 1} = sprintf('%s & %s & %s & %s & %s \\\\', c1, c2, types{q}, ...
-                                 strjoin(fmt_row(mm, [3 3 2 3]), ' & '), rng); %#ok<AGROW>
+                                 strjoin(fmt_row(mm, [3 3 2 3]), ' & '), rng);  %#ok<AGROW>
         end
-        if ~first, L{end + 1} = '\addlinespace'; end %#ok<AGROW>
+        if ~first, L{end + 1} = '\addlinespace'; end  %#ok<AGROW>
     end
 end
 if strcmp(L{end}, '\addlinespace'), L(end) = []; end

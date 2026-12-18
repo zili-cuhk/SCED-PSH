@@ -1,23 +1,11 @@
 function ok = test_kkt()
-%TEST_KKT  Tests of the code of the KKT-calibrated threshold (Section 2.7 and Proposition 4 of the
-%   paper): FG_SCORES, FG_DIAG_CURV, SCED_KKT_THRESHOLD and SCED_FIT_CURV.
-%   1. MATLAB vs reference values computed by an independent Python implementation (folder test/,
-%      kkt_testref.json) on data set 4 (n = 120, p = 60, n1 = 36 < p; sced_testdata4.csv) and on
-%      data set 1 of TEST_SCED (p = 10): curvatures, refit on a pilot model, information and IPCW
-%      score contributions of all covariates, bootstrap maxima and thresholds for given
-%      multipliers, and fits with curvature steps (estimate, iterations, step parameters).
-%   2. Internal checks: FG_SCORES against FG_SANDWICH and FG_DIAG_CURV against the diagonal of
-%      FG_HESS; at the fit with curvature steps, every zero coefficient meets its zero condition
-%      and the selection event of SI_SCED holds with the step parameters of the fit; with the same
-%      threshold, the common step of SCED_FIT keeps a covariate that the curvature steps remove
-%      (the band of Section 2.7).
-%   Prints PASS/FAIL for every check; ok is true when everything passes.
+%TEST_KKT  Tests of FG_SCORES, FG_DIAG_CURV, SCED_KKT_THRESHOLD and SCED_FIT_CURV.  Prints
+%   PASS/FAIL for every check.
 here = fileparts(mfilename('fullpath'));
 tdir = fullfile(here, 'test');
 ref = jsondecode(fileread(fullfile(tdir, 'kkt_testref.json')));
 nfail = 0;
 
-% ====================================================================== data set 4 (p > n1)
 R = ref.data4;
 [X, D, I, Z] = read_data(fullfile(tdir, R.file));
 F = fg_prepare(X, D, I);
@@ -87,7 +75,6 @@ catch err
     nfail = nfail + check('fit with curvature steps', false, err.message);
 end
 
-% ====================================================================== data set 1 (p = 10)
 R1 = ref.data1;
 [X1, D1, I1, Z1] = read_data(fullfile(tdir, R1.file));
 F1 = fg_prepare(X1, D1, I1);
@@ -115,8 +102,6 @@ fprintf('\n%s: %d check(s) failed\n', ternary(nfail == 0, 'ALL PASSED', 'FAILED'
 ok = (nfail == 0);
 end
 
-
-% ---------------------------------------------------------------------- helpers
 function nf = check(name, cond, detail)
 if cond
     fprintf('  PASS  %-58s %s\n', name, detail);
@@ -143,7 +128,7 @@ function [X, D, I, Z] = read_data(file)
 try
     M = readmatrix(file);
 catch
-    M = csvread(file); %#ok<CSVRD>
+    M = csvread(file);  %#ok<CSVRD>
 end
 X = M(:, 1); D = M(:, 2); I = M(:, 3); Z = M(:, 4:end);
 end

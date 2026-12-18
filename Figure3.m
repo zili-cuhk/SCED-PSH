@@ -1,19 +1,8 @@
 function Figure3(mode)
-%FIGURE3  Figure 3 of the paper: selection results of SCED in the larger-dimensional settings:
-%   Pcorr (%), MSE, FP, FN and Size in Cases A and B, for (a) n = 300 with p = 100, 200, 400 and
-%   (b) n = 500 with p = 200, 400, 600; rho = 0.25, 45% censoring, 200 replications.  Circular
-%   bar chart: one sector per measure, a group of three bars (smallest to largest p) per case, Case A
-%   on the left and Case B on the right of each sector, labelled outside the rim; bar length
-%   proportional to the value, on a scale shared by the two panels and given with the name of
-%   the measure (Pcorr from 0 to 100%); grid circles at quarters of the scale; the dark arc in the
-%   Size sector marks the true model size.
+%FIGURE3  Figure 3: selection results of SCED in the larger-dimensional settings.
 %
 %   Figure3            writes output/figure3_large_p.pdf and .csv
-%   Figure3('check')   the same code on 2 replications, n = 300 and p = 100 only (results/check)
-%
-%   Computation: SCED with its default rule (RUN_SCED_CELL, block-coordinate update; REPRO_SETUP)
-%   in cells 1-12 of PAPER_CELLS, shared with Tables S2, S4 and S16; about an hour from scratch on
-%   one core.
+%   Figure3('check')   the same on 2 replications, n = 300 and p = 100 (results/check)
 if nargin < 1, mode = ''; end
 addpath(genpath(fullfile(fileparts(mfilename('fullpath')), 'matlab')));
 o = repro_setup(mode);
@@ -23,8 +12,8 @@ C = load_cells(o.main);
 plist = {[100 200 400], [200 400 600]};
 nlist = [300 500];
 metrics = {'Pcorr', 'MSE', 'FP', 'FN', 'Size'};
-V = nan(2, 2, 3, 5);                                  % panel x case x p x metric
-s_true = NaN;                                         % number of active coefficients
+V = nan(2, 2, 3, 5);
+s_true = NaN;
 T = cell(0, 9);
 for i = 1:2
     for c = 1:2
@@ -36,7 +25,7 @@ for i = 1:2
             s_true = numel(C(k).a.act);
             V(i, c, q, :) = [m.Pcorr, m.MSE, m.FP, m.FN, m.Size];
             T(end + 1, :) = {nlist(i), plist{i}(q), cs(c), m.Pcorr, m.MSE, m.FP, m.FN, m.Size, ...
-                             sprintf('p%d', q)}; %#ok<AGROW>
+                             sprintf('p%d', q)};  %#ok<AGROW>
         end
     end
 end
@@ -51,14 +40,14 @@ for j = 1:5
 end
 vmax(1) = 100;
 
-pcol = [0.89 0.55 0.60; 0.45 0.62 0.80; 0.55 0.76 0.52];        % p1, p2, p3
+pcol = [0.89 0.55 0.60; 0.45 0.62 0.80; 0.55 0.76 0.52];
 bg = [0.98 0.95 0.86; 0.93 0.96 0.89; 0.99 0.94 0.80; 0.97 0.92 0.95; 0.94 0.92 0.97];
 rim = [0.85 0.75 0.45; 0.62 0.75 0.50; 0.95 0.75 0.25; 0.85 0.55 0.70; 0.70 0.60 0.85];
 labels = {'Pcorr', 'MSE', 'FP', 'FN', 'Size'};
 units = {'%', '', '', '', ''};
 r0 = 0.40;  R = 1.0;
 span = 2 * pi / 5;  edge = 0.10;  gap = 0.12;
-bw = (span - 2 * edge - gap) / 6;                      % angular width of one bar
+bw = (span - 2 * edge - gap) / 6;
 
 f = figure('Visible', 'off', 'Units', 'centimeters', 'Position', [0 0 19 11.5], 'Color', 'w');
 tl = tiledlayout(f, 1, 2, 'TileSpacing', 'tight', 'Padding', 'compact');
@@ -68,18 +57,18 @@ for i = 1:2
     axis(ax, 'equal');  axis(ax, 'off');
     for j = 1:5
         t0 = (j - 1) * span;
-        ann(ax, t0 + 0.02, t0 + span - 0.02, r0, R, bg(j, :), 'none');              % background
-        ann(ax, t0 + 0.02, t0 + span - 0.02, R + 0.05, R + 0.09, rim(j, :), 'none'); % outer rim
-        for g = 0.25:0.25:1                                                          % grid
+        ann(ax, t0 + 0.02, t0 + span - 0.02, r0, R, bg(j, :), 'none');
+        ann(ax, t0 + 0.02, t0 + span - 0.02, R + 0.05, R + 0.09, rim(j, :), 'none');
+        for g = 0.25:0.25:1
             th = linspace(t0 + 0.02, t0 + span - 0.02, 60);
             [x, y] = pol(th, r0 + g * (R - r0));
             plot(ax, x, y, '-', 'Color', [0.80 0.80 0.80], 'LineWidth', 0.3);
         end
         [ha, va] = outward(t0 + span / 2);
-        [x, y] = pol(t0 + span / 2, R + 0.30);                                     % name and scale
+        [x, y] = pol(t0 + span / 2, R + 0.30);
         text(ax, x, y, {['{\bf ' labels{j} '}'], ['\fontsize{7.5}(0' char(8211) tick_label(vmax(j)) ...
              units{j} ')']}, 'FontSize', 9, 'HorizontalAlignment', ha, 'VerticalAlignment', va);
-        tm = t0 + edge + 3 * bw + gap / 2;                                          % between the cases
+        tm = t0 + edge + 3 * bw + gap / 2;
         [x, y] = pol([tm tm], [r0 R]);
         plot(ax, x, y, '-', 'Color', 'w', 'LineWidth', 1.2);
         for c = 1:2
@@ -92,7 +81,7 @@ for i = 1:2
                 r1 = r0 + (R - r0) * min(v / vmax(j), 1);
                 ann(ax, ta, tb, r0, max(r1, r0 + 0.004), pcol(q, :), [0.35 0.35 0.35]);
             end
-            if j == 5 && s_true <= vmax(j)                % true model size
+            if j == 5 && s_true <= vmax(j)
                 th = linspace(tg, tg + 3 * bw, 30);
                 [x, y] = pol(th, r0 + (R - r0) * s_true / vmax(j));
                 plot(ax, x, y, '-', 'Color', [0.15 0.15 0.15], 'LineWidth', 0.9);
@@ -123,20 +112,17 @@ write_csv(fullfile(out_dir, 'figure3_large_p.csv'), {'n', 'p', 'case', 'Pcorr', 
 fprintf('written %s and .csv (scale maxima: Pcorr %g, MSE %g, FP %g, FN %g, Size %g)\n', file, vmax);
 end
 
-
 function [ha, va] = outward(t)
 % alignment of a label placed outside the circle at angle t, so that it extends outwards
 if sin(t) > 0.3, ha = 'left'; elseif sin(t) < -0.3, ha = 'right'; else, ha = 'center'; end
 if cos(t) > 0.5, va = 'bottom'; elseif cos(t) < -0.5, va = 'top'; else, va = 'middle'; end
 end
 
-
 function [x, y] = pol(t, r)
 % clockwise angle t from the top
 x = r .* sin(t);
 y = r .* cos(t);
 end
-
 
 function ann(ax, ta, tb, r0, r1, col, ec)
 th = linspace(ta, tb, max(8, ceil(60 * (tb - ta))));
@@ -145,7 +131,6 @@ th = linspace(ta, tb, max(8, ceil(60 * (tb - ta))));
 patch(ax, [xo, xi], [yo, yi], col, 'EdgeColor', ec, 'LineWidth', 0.3);
 end
 
-
 function m = nice_max(v)
 if ~(v > 0), m = 1; return; end
 e = 10 ^ floor(log10(v));
@@ -153,7 +138,6 @@ for s = [1 1.2 1.5 2 2.5 3 4 5 6 8 10]
     if s * e >= v, m = s * e; return; end
 end
 end
-
 
 function s = tick_label(v)
 if v >= 10, s = sprintf('%g', round(v)); else, s = sprintf('%g', v); end

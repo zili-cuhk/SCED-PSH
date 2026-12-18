@@ -1,25 +1,7 @@
 function res = run_tuned_cell(id, out_dir, N, main_dir, pre_dir)
-%RUN_TUNED_CELL  SCED with its tuning rule chosen separately for one setting on that setting's
-%   pre-test data (Supplementary Section S3.11, Table S15), applied to the data sets of Tables 1-2.
-%   The competing methods are treated in the same way by RUN_TUNED_COMP_CELL.
+%RUN_TUNED_CELL  SCED with its tuning rule chosen on the pre-test data of cell id (Table S15).
 %
 %   res = RUN_TUNED_CELL(id, out_dir, N, main_dir, pre_dir)
-%     id       cell 13, ..., 44 of PAPER_CELLS (data from the PSH model)
-%     out_dir  results folder (default ./results/psh/tuned)
-%     N        replications (default 200: the data sets of Tables 1-2, substreams 1-200)
-%     main_dir folder with <tag>_arrays.mat of RUN_SCED_CELL (its censoring limit tau is reused,
-%              and its estimates are compared with the tuned run when the chosen rule is the
-%              paper's)
-%     pre_dir  folder with <tag>_pretest.mat of RUN_PRETEST_CELL
-%
-%   The rule (kappa_max and the criterion) is chosen by TUNED_RULES; SCED is then run as in
-%   RUN_SCED_CELL with the candidate set gamma (the 4 values of the paper) x kappa up to kappa_max
-%   and the EBIC with the rule's xi ((9): xi = log(n) / (2 log(p))).  No standard errors.
-%   Saved: out_dir/<tag>_tuned.mat with beta_hat (p x N), gamma, kappa, converged, iter, the rule
-%   (rule_value = rule_kappa_max, rule_xi (NaN = (9)), rule_label, rule_default, and its pre-test
-%   Pcorr, FP, FN), the 30 rules compared (pre_value, pre_xi, pre_label, pre_Pcorr, pre_FP,
-%   pre_FN), the design and check_main (largest absolute difference from RUN_SCED_CELL when the
-%   rule is the paper's, NaN otherwise; it must be 0).
 if nargin < 2 || isempty(out_dir), out_dir = fullfile(pwd, 'results', 'psh', 'tuned'); end
 if nargin < 3 || isempty(N), N = 200; end
 if nargin < 4, main_dir = ''; end
@@ -45,13 +27,14 @@ end
 def = sced_default_cfg();
 K = pretest_kappa_grid();
 xi = rule.xi;
-if isnan(xi), xi = log(c.n) / (2 * log(c.p)); end          % criterion (9)
+if isnan(xi), xi = log(c.n) / (2 * log(c.p)); end
 cfg = struct('n', c.n, 'p', c.p, 'rho', c.rho, 'signal', c.signal, 'target_cr', c.cr, ...
              'N', N, 'seed', id, 'model', 'psh', 'schedule', c.schedule, 'init', 'auto', ...
              'tau', tau, 'ebic_xi', xi, 'ebic_xi_alt', [], 'do_cov', false, ...
              'oracle', false, 'verbose', false, 'save_results', false);
 cfg.gamma_grid = def.gamma_grid;
 cfg.kappa_grid = K(K <= rule.value + 1e-12);
+cfg.gamma_grid_lasso = [];
 t = tic;
 out = sced_sim(cfg);
 fprintf('tuned SCED: Pcorr %.3f, %.1f s\n', out.table_model.Pcorr(1), toc(t));

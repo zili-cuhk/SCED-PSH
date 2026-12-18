@@ -1,14 +1,8 @@
 function ok = test_competitors(sced_dir)
-%TEST_COMPETITORS  Checks of the comparator code against reference values computed by an
-%   independent Python implementation (test/comp_testref.json), on test data sets 1 (n = 200,
-%   p = 10) and 3 (n = 200, p = 40) of TEST_SCED, then a 2-replication run of simulation cell 37.
-%   Methods: LASSO, ALASSO, SCAD, MCP, SELO, GSELO (lambda paths), MIC (optimizer), GSELO as in
-%   its authors' code (CMP_GSELO: initial value and theta path; Supplementary Table S7), and LSELO
-%   as in its authors' code (CMP_LSELO: mu path), and the debiased intervals of Hou, Bradic and Xu
-%   (HBX_DEBIAS, data set 1).
-%   sced_dir (optional): SCED results folder (results/), to confirm that the
-%   comparators are run on the same data sets as SCED.
-%   Every check is run even when an earlier one fails; errors are reported as failures.
+%TEST_COMPETITORS  Tests of the code of the competing methods against reference values
+%   (test/comp_testref.json).
+%
+%   ok = TEST_COMPETITORS(sced_dir)    sced_dir (optional): results folder of SCED
 if nargin < 1, sced_dir = ''; end
 here = fileparts(mfilename('fullpath'));
 tdir = fullfile(here, 'test');
@@ -54,7 +48,6 @@ for key = {'data1', 'data3'}
         meth = methods{m};
         q = [];
         if strcmp(meth, 'alasso'), q = init; end
-        % tight convergence: the whole lambda path must agree with the reference
         name = sprintf('%-6s path (eps 1e-10) vs reference', upper(meth));
         try
             rt = R.([meth '_tight']);
@@ -70,10 +63,7 @@ for key = {'data1', 'data3'}
                 dic = max(abs(o.path.ic(:) - rt.ic(:)));
                 dlam = max(abs(o.path.lambda(:) - rt.lambda(:)) ./ rt.lambda(:));
             end
-            % neighbouring lambdas can give the same model with the same coefficients (to 1e-10),
-            % so the criterion can be flat to rounding error there; a selected index within 1e-10
-            % of the reference minimum is accepted
-            icr = rt.ic(:);  icr_e = icr + rt.df(:) * log(p) / n;        % EBIC, xi = 0.5
+            icr = rt.ic(:);  icr_e = icr + rt.df(:) * log(p) / n;
             kok = same_len && (o.k == rt.k || abs(icr(o.k) - min(icr)) < 1e-10);
             kok_e = same_len && (o.k_ebic == rt.k_ebic || abs(icr_e(o.k_ebic) - min(icr_e)) < 1e-10);
             good = same_len && dpath < 1e-6 && dic < 1e-8 && dlam < 1e-10 && kok && kok_e && ...
@@ -84,7 +74,6 @@ for key = {'data1', 'data3'}
         catch err
             nfail = nfail + report(name, false, err_text(err));
         end
-        % default convergence (crrp's eps = 0.001): the same selected model
         name = sprintf('%-6s default eps, selected model', upper(meth));
         try
             rd = R.([meth '_default']);
@@ -101,7 +90,6 @@ for key = {'data1', 'data3'}
             nfail = nfail + report(name, false, err_text(err));
         end
     end
-    % MIC without the annealing step is deterministic
     name = 'MIC (BFGS from the MPLE) vs reference';
     try
         rm = R.mic;
@@ -116,10 +104,6 @@ for key = {'data1', 'data3'}
     catch err
         nfail = nfail + report(name, false, err_text(err));
     end
-    % GSELO in its authors' code (CMP_GSELO, Supplementary Table S7): SCED's initial value, then
-    % the whole theta path from the reference initial value;
-    % BIC can be flat to 1e-14 along the path (same model), so the selected theta may differ from
-    % the reference among the values whose BIC is within 1e-10 of the minimum
     if isfield(R, 'gselo')
         rg = R.gselo;
         name = 'GSELO initial value (SCED rule)';
@@ -135,7 +119,7 @@ for key = {'data1', 'data3'}
         name = 'GSELO theta path vs reference';
         try
             t = tic;
-            o = cmp_gselo(Z, F, rg.init(:), struct('thr', 1e-4));    % the threshold of the reference
+            o = cmp_gselo(Z, F, rg.init(:), struct('thr', 1e-4));
             el = toc(t);
             Pt = rg.path';
             if size(Pt, 1) ~= p, Pt = Pt'; end
@@ -158,15 +142,12 @@ for key = {'data1', 'data3'}
         catch err
             nfail = nfail + report(name, false, err_text(err));
         end
-        % threshold option (Supplementary Table S7): for every threshold the same as a separate
-        % run with that threshold (same selected set, criterion along the path to rounding; the
-        % criterion can be flat to rounding along the path, as above), main output unchanged
         name = 'GSELO threshold list vs separate runs';
         try
             tl = [1e-5 5e-5 1e-4 2e-4 1e-3];
             o0 = cmp_gselo(Z, F, rg.init(:));
             o2 = cmp_gselo(Z, F, rg.init(:), struct('thr_list', tl));
-            q4 = find(abs(tl - 2e-4) < 1e-12, 1);                     % the default threshold
+            q4 = find(abs(tl - 2e-4) < 1e-12, 1);
             good = isequal(o2.beta ~= 0, o0.beta ~= 0) && max(abs(o2.beta - o0.beta)) < 1e-8 && ...
                    max(abs(o2.path.bic - o0.path.bic)) < 1e-10 && ...
                    max(abs(o2.path.ic_thr(q4, :) - o2.path.bic)) < 1e-12 && ...
@@ -187,9 +168,6 @@ for key = {'data1', 'data3'}
             nfail = nfail + report(name, false, err_text(err));
         end
     end
-    % LSELO in its authors' code (CMP_LSELO): the whole mu path from the initial value of the GSELO
-    % reference (SCED's initial value); the criterion can be flat to rounding along the path, as
-    % for GSELO
     if isfield(R, 'hbx')
         rh = R.hbx;
         name = 'debiased intervals (Hou, Bradic and Xu) vs reference';
@@ -289,13 +267,11 @@ else
 end
 end
 
-
 function f = report(name, good, detail)
 if good, s = 'PASS'; else, s = 'FAIL'; end
 fprintf('  %s  %-46s %s\n', s, name, detail);
 f = double(~good);
 end
-
 
 function s = err_text(err)
 s = sprintf('ERROR %s', err.message);
@@ -304,12 +280,11 @@ if ~isempty(err.stack)
 end
 end
 
-
 function [X, D, I, Z] = read_data(file)
 try
     M = readmatrix(file);
 catch
-    M = csvread(file); %#ok<CSVRD>
+    M = csvread(file);  %#ok<CSVRD>
 end
 X = M(:, 1); D = M(:, 2); I = M(:, 3); Z = M(:, 4:end);
 end

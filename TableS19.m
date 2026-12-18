@@ -1,25 +1,8 @@
 function TableS19(mode)
-%TABLES19  Supplementary Table S19: selection by SCED with the error-calibrated screening threshold
-%   (Section 2.7 and Proposition 3; Supplementary Section S3.14), at alpha = 0.05 and 0.2, and with
-%   the default rule, in the 32 settings of Tables 1-2 (cells 13-44 of PAPER_CELLS; data from the
-%   PSH model; the same 200 data sets and initial values).  The calibrated rule sets
-%   lambda*kappa = t0*q, q the (1-alpha) quantile of max_k |N(0, V)_k| (2000 multiplier draws),
-%   V the sandwich covariance of the unpenalized estimate, and chooses gamma by EBIC
-%   (SCED_CALIB_THRESHOLD, RUN_CALIB_CELL).  Columns:
-%     Pcorr      % of data sets in which exactly the true active set is selected
-%     No FP      % of data sets without a false positive
-%     FN         average number of missed active covariates
-%     First FP   % of data sets in which the first sweep retains a covariate without effect
-%                (calibrated rule; Proposition 3(b) bounds its limit by alpha)
-%   The .csv file also holds the number of data sets in which a covariate entered the model after
-%   the first sweep, the largest step parameter of the first sweeps (t0 = 1), and the median of q.
+%TABLES19  Supplementary Table S19: selection with the error-calibrated screening threshold.
 %
 %   TableS19            writes output/tableS19_calibrated_selection.tex and .csv
-%   TableS19('check')   the same code on 2 replications of a few settings (results/check)
-%
-%   Computation: RUN_CALIB_CELL in the 32 settings (results/psh/calib; about 1-2 hours on one
-%   core, shared with Table S20), on the data sets and initial values of SCED with the default rule
-%   (RUN_SCED_CELL; computed first if missing).
+%   TableS19('check')   the same on 2 replications of a few settings (results/check)
 if nargin < 1, mode = ''; end
 addpath(genpath(fullfile(fileparts(mfilename('fullpath')), 'matlab')));
 o = repro_setup(mode);
@@ -38,7 +21,7 @@ L = {'% Table S19. Selection by SCED with the error-calibrated threshold and wit
 T = cell(0, 26);
 worst = [0 0];  ent = [0 0];  tmax = 0;  nskip = 0;
 for ci = 1:2
-    L{end + 1} = sprintf('\\multicolumn{15}{l}{\\textit{Case %s}} \\\\', cases(ci)); %#ok<AGROW>
+    L{end + 1} = sprintf('\\multicolumn{15}{l}{\\textit{Case %s}} \\\\', cases(ci));  %#ok<AGROW>
     for n = [300 500]
         for p = [10 40]
             for rho = [0.25 0.5]
@@ -68,14 +51,14 @@ for ci = 1:2
                     ent = ent + extra(1:2);
                     tmax = max([tmax, extra(3:4)]);
                     L{end + 1} = sprintf('%d & %d & %.2f & %d & %s \\\\', n, p, rho, round(100 * cr), ...
-                        strjoin(fmt_row(v, [1 1 1 1 1 1 2 2 2 1 1]), ' & ')); %#ok<AGROW>
+                        strjoin(fmt_row(v, [1 1 1 1 1 1 2 2 2 1 1]), ' & '));  %#ok<AGROW>
                     T(end + 1, :) = [{cases(ci), n, p, rho, round(100 * cr), id}, num2cell(v), ...
-                                     num2cell(extra), {N, sum(b.init_mle), b.check_init}]; %#ok<AGROW>
+                                     num2cell(extra), {N, sum(b.init_mle), b.check_init}];  %#ok<AGROW>
                 end
             end
         end
     end
-    if ci == 1, L{end + 1} = '\addlinespace'; end %#ok<AGROW>
+    if ci == 1, L{end + 1} = '\addlinespace'; end  %#ok<AGROW>
 end
 L = [L, {'\bottomrule', '\end{tabular}'}];
 base = fullfile(o.out, 'tableS19_calibrated_selection');
@@ -91,7 +74,6 @@ fprintf(['written %s.tex and .csv; recomputed vs saved initial values %.2g, cens
         nskip, ent(1), ent(2), tmax);
 end
 
-
 function id = find_main_cell(ids, cs, n, p, rho, cr)
 id = [];
 for k = ids
@@ -101,7 +83,6 @@ for k = ids
     end
 end
 end
-
 
 function v = nofp(B, act)
 % % of the columns of B (p x N) without a nonzero entry outside act

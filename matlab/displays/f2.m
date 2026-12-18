@@ -1,5 +1,5 @@
 function s = f2(x, d)
-%F2  Number with d decimals ('--' for NaN; -0.000 printed as 0.000).
+%F2  Number with d decimals ('--' for NaN).
 if isnan(x)
     s = '--';
 else

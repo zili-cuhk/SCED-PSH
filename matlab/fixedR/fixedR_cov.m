@@ -1,9 +1,5 @@
 function Sig = fixedR_cov(Z, F, S, bS)
-%FIXEDR_COV  Covariance L*B*L' of the statistic W = (W_S, W_N) (N = complement of S, both
-%   ascending), computed exactly as in SI_SCED: A and B are the Fine-Gray information and the
-%   covariance of the IPCW score with the Kaplan-Meier correction (sum scale, FG_SANDWICH) at the
-%   refit (bS on S, 0 elsewhere), and
-%       L = [A_SS^{-1}, 0; (2/n) A_NS A_SS^{-1}, -(2/n) I].
+%FIXEDR_COV  Covariance of the statistic W = (W_S, W_N), as in SI_SCED.
 [n, p] = size(Z);
 S = S(:);
 N = setdiff((1:p)', S);

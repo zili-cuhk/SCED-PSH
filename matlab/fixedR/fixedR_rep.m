@@ -1,27 +1,5 @@
 function q = fixedR_rep(c, st, Z, F)
 %FIXEDR_REP  One replication of the fixed-tuning study on the data (Z, F) of setting st.
-%
-%   1. Initial value b0 = SCED_INIT(Z, F, 'auto', 1), as in SCED_SIM; both fits start from it.
-%   2. The refit event B (fixed step t0): bbar = unpenalized refit on S padded with zeros
-%      (PSH_NEWTON), g = grad l(bbar) (FG_LOSS_GRAD), B = {min_{j in S} s_j bbar_j > a/t0,
-%      max_{k in N} |g_k| <= a} (FIXEDR_EVENTB).  It does not involve gamma; it is recomputed for
-%      each gamma (B_gamma) as a check.
-%   3. For each gamma of c.gammas: [b, info] = SCED_FIT(Z, F, b0, lam, kap, gamma^(-2), opt), the
-%      solver called directly, and E = {supp(b) = S, sign(b_S) = s} with exact nonzeros of the
-%      returned, non-abandoned fit.  The fit is classified when the refit converged, SCED_FIT
-%      returned (no error) and the fit was not abandoned by the size cap; nonconvergence and
-%      line-search failures (failure rule, info.diag.nfail > 0) are recorded separately.
-%      Sensitivity: when some final-sweep t_j differs from 1, B is recomputed with t_j in place
-%      of t0 in the constraints of S (Bt).
-%   4. Refit interval, on B: FIXEDR_SI with (S, s), t0 and Wbar = (bbar_S, g_N(bbar)), covariance
-%      FIXEDR_COV at the refit.  Output interval, on E: SI_SCED(Z, F, b, lam, kap, info.t), the
-%      target located by its index in out.S.  As in Section S3.18, an interval is valid when the
-%      statistic satisfies the event (slack >= -c.tol_event) and lies in [V-, V+] (tolerance
-%      c.tol_trunc), and its endpoints are finite and ordered.  Diagnostics, not part of validity:
-%      the truncated-normal distribution function (FIXEDR_TNCDF) at each finite endpoint against
-%      its level, 1 - alpha/2 (lower) or alpha/2 (upper) (pivot_ok: both within c.tol_pivot), and
-%      near-boundary intervals (statistic inside [V-, V+] within c.tol_boundary standard
-%      deviations of a limit, or [V-, V+] shorter than that).
 tq = tic;
 p = st.p;
 S = st.S;  s = st.s;  N = st.N;  m = numel(S);  jt = st.jt;
@@ -52,11 +30,9 @@ q.oi = repmat(si_empty(), 1, G);
 q.oi_Sok = falseG;  q.oi_bbar_diff = nanG;
 q.time = NaN;
 
-% 1. initial value
 [b0, q.init_used] = sced_init(Z, F, c.init, c.init_ratio);
 q.b0 = b0;
 
-% 2. the refit event B at the fixed step t0
 rf = fixedR_refit(Z, F, S, c.tol_refit);
 q.refit_ok = rf.ok;  q.refit_iter = rf.iter;  q.refit_gS = rf.gS;  q.refit_err = rf.err;
 q.bbarS = rf.bbar(S);
@@ -65,7 +41,6 @@ if rf.ok
     [q.B, q.B_mact, q.B_minact] = fixedR_eventB(rf.bbar, rf.g, S, s, a, c.t0 * ones(m, 1));
 end
 
-% 4a. refit interval on B
 if q.B
     Wbar = [rf.bbar(S); rf.g(N)];
     Sig = fixedR_cov(Z, F, S, rf.bbar(S));
@@ -73,13 +48,11 @@ if q.B
     q.ri = si_fill(o, 1, c);
 end
 
-% 3. the fits
 opt = struct('blocks', {{(1:p)'}}, 't0', c.t0, 'tol', c.tol, 'kkt_tol', c.kkt_tol, ...
              'maxit', c.maxit, 'df_max', max(10, floor(F.n1 / 2)));
 for gi = 1:G
     gm = c.gammas(gi);
     th = gm ^ (-2);
-    % B again: it does not depend on gamma
     rg = fixedR_refit(Z, F, S, c.tol_refit);
     if rg.ok
         q.B_gamma(gi) = fixedR_eventB(rg.bbar, rg.g, S, s, a, c.t0 * ones(m, 1));
@@ -114,7 +87,6 @@ for gi = 1:G
     q.lsfail(gi) = dg.nfail > 0;
     nz = find(b ~= 0);
     q.df(gi) = numel(nz);
-    % active-coordinate residual ||grad_{nz} Q(b)||_2 and the slack of (13) at the output
     [~, gb] = fg_loss_grad(b, Z, F);
     r = gb(nz) + lam * sced_dpsi(abs(b(nz)), kap, th) .* sign(b(nz));
     q.res_act(gi) = norm(r);
@@ -125,7 +97,6 @@ for gi = 1:G
     q.classified(gi) = rf.ok && ~info.dense;
     if info.dense, continue; end
     q.E(gi) = isequal(nz(:), S) && all(sign(b(S)) == s);
-    % sensitivity of B to the final-sweep step parameters
     q.t_ne1(gi) = any(info.t ~= 1);
     if rf.ok
         if q.t_ne1(gi)
@@ -136,7 +107,6 @@ for gi = 1:G
         end
         q.Bt_changed(gi) = q.Bt(gi) ~= q.B;
     end
-    % 4b. output interval on E
     if q.E(gi)
         out = si_sced(Z, F, b, lam, kap, info.t);
         q.oi_Sok(gi) = isequal(out.S(:), S);
@@ -157,7 +127,6 @@ end
 q.time = toc(tq);
 end
 
-
 function e = si_empty()
 % fields of one interval (NaN / false when not computed)
 e = struct('computed', false, 'x', NaN, 'sd', NaN, 'vminus', NaN, 'vplus', NaN, 'lo', NaN, ...
@@ -167,15 +136,8 @@ e = struct('computed', false, 'x', NaN, 'sd', NaN, 'vminus', NaN, 'vplus', NaN, 
            'finite', false, 'pivot_ok', false, 'valid', false, 'cover', false);
 end
 
-
 function e = si_fill(o, i, c)
-% interval i of the output of FIXEDR_SI (or the corresponding fields of SI_SCED).  Validity, as
-% in Section S3.18: the statistic satisfies the event (in_event) and lies in [V-, V+] (within), and
-% the endpoints are finite and ordered (finite); valid = all three, cover = valid and
-% lo <= 0 <= hi.  Diagnostics: err_lo and err_hi = |F(x; endpoint) - level| (pivot_ok: finite
-% and both within c.tol_pivot); gap_sd and width_sd = distance of the statistic from the nearer
-% truncation limit (negative outside [V-, V+]) and length of [V-, V+], in standard deviations;
-% boundary = within and gap_sd or width_sd below c.tol_boundary.
+% interval i of the output of FIXEDR_SI or SI_SCED, with its validity and diagnostics
 e = si_empty();
 e.computed = true;
 e.x = o.x(i);  e.sd = o.sd(i);  e.vminus = o.vminus(i);  e.vplus = o.vplus(i);

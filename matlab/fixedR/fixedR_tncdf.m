@@ -1,8 +1,5 @@
 function F = fixedR_tncdf(x, mu, sd, a, b)
-%FIXEDR_TNCDF  P(X <= x | a <= X <= b) for X ~ N(mu, sd^2), in log space: the distribution
-%   function TN_CDF of SI_SCED (a local function there), with its helpers, unchanged.  FIXEDR_SI
-%   inverts it, and FIXEDR_REP evaluates it at the endpoints of the intervals of SI_SCED to check
-%   the inversion (F = 1 - alpha/2 at the lower and alpha/2 at the upper endpoint).
+%FIXEDR_TNCDF  P(X <= x | a <= X <= b) for X ~ N(mu, sd^2), as in SI_SCED.
 x = min(max(x, a), b);
 lden = log_prob((a - mu) / sd, (b - mu) / sd);
 if ~isfinite(lden)
@@ -13,7 +10,6 @@ F = exp(log_prob((a - mu) / sd, (x - mu) / sd) - lden);
 F = min(max(F, 0), 1);
 end
 
-
 function l = log_ndtr_neg(x)
 % log Phi(x) for x <= 0, accurate in the left tail.
 if x < -5
@@ -22,7 +18,6 @@ else
     l = log(0.5 * erfc(-x / sqrt(2)));
 end
 end
-
 
 function l = log_prob(u, v)
 % log P(u <= Z <= v), Z standard normal, stable in both tails.

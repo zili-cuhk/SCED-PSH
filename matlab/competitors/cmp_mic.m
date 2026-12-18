@@ -1,20 +1,10 @@
 function out = cmp_mic(Z, F, stream, opt)
-%CMP_MIC  MIC (Su, Wijayasinghe, Fan and Zhang, 2016) for the PSH model, implemented as the R
-%   package coxphMIC (Nabi and Su, 2017) with the Fine-Gray pseudo-likelihood in place of the Cox
-%   partial likelihood:
-%     - covariates standardized as R's scale() (scale.x = TRUE);
-%     - objective  Q(gamma) = -2 l_n(beta(gamma)) + lambda0 * sum_j tanh(a gamma_j^2),
-%       beta_j = gamma_j * tanh(a gamma_j^2), a = n0, lambda0 = log(n0) (method = "BIC");
-%     - start at the MPLE (method.beta0 = "MPLE"); the ridge estimate with theta0 = 1 (coxph
-%       ridge penalty theta/2 * ||beta||^2) when p >= n1 or the MPLE diverges;
-%     - R's optim: SANN (maxit.global = 300, temp = 10, tmax = 10), then BFGS from the SANN point
-%       (maxit.local = 100, reltol = sqrt(eps), finite-difference gradient with ndeps = 1e-3);
-%     - coefficients with |beta| < opt.thr = 1e-5 (standardized scale) set to zero, the zero
-%       threshold of the competing methods; zeros = not selected.
-%   n0 is the number of uncensored subjects, as for SCED's lambda = log(n0).  stream: RandStream for
-%   SANN (kept separate from the data-generating stream).  Returns beta on the original scale.
-%   opt.a_mult and opt.lam0 change a to a_mult * n0 and lambda0 (Supplementary Table S15;
-%   defaults 1 and log(n0)).
+%CMP_MIC  MIC (Su et al., 2016) for the PSH model, as the R package coxphMIC with the Fine-Gray
+%   pseudo-likelihood.
+%
+%   out = CMP_MIC(Z, F, stream, opt)
+%     stream   RandStream for the simulated annealing
+%     opt.a_mult, opt.lam0, opt.thr
 [n, p] = size(Z);
 if nargin < 4, opt = struct(); end
 def = struct('maxit_global', 300, 'maxit_local', 100, 'thr', 1e-5, 'ndeps', 1e-3, ...
@@ -48,12 +38,10 @@ out = struct('method', 'mic', 'beta', beta_std ./ sd, 'beta_ebic', beta_std ./ s
              'iter', it, 'start', start, 'beta_std', beta_std);
 end
 
-
 function q = mic_obj(g, Z, F, a, lam0)
 tg = tanh(a * g .^ 2);
 q = F.n * fg_core(Z * (g .* tg), F) + lam0 * sum(tg);
 end
-
 
 function g = numgrad(fn, x, h)
 % optim's finite-difference gradient: central differences with step ndeps
@@ -64,7 +52,6 @@ for i = 1:numel(x)
     g(i) = (fn(xp) - fn(xm)) / (2 * h);
 end
 end
-
 
 function [pb, yb] = samin(fn, x0, stream, maxit, tmax, ti)
 % optim(method = "SANN") with the default Gaussian Markov kernel (R src/appl/optim.c, samin)
@@ -98,7 +85,6 @@ while its < maxit
     end
 end
 end
-
 
 function [b, Fmin, it] = vmmin(fn, gr, b, maxit, reltol)
 % optim(method = "BFGS") (R src/appl/optim.c, vmmin), abstol = -Inf

@@ -1,32 +1,9 @@
 function out = run_sced_cell(id, out_dir, N, design, rule, tau)
-%RUN_SCED_CELL  SCED in one cell of the simulation design (PAPER_CELLS).
+%RUN_SCED_CELL  SCED in one cell of PAPER_CELLS.
 %
-%   out = RUN_SCED_CELL(id)              200 replications, results saved in ./results
-%   out = RUN_SCED_CELL(id, out_dir)
-%   out = RUN_SCED_CELL(id, out_dir, N)  N replications (quick checks)
-%   out = RUN_SCED_CELL(id, out_dir, N, design)   data from the PSH model ('psh', the default,
-%                                        Section 3.1) or from cause-specific hazards ('csh',
-%                                        Supplementary Section S3.7); see GEN_CR_DATA
-%   out = RUN_SCED_CELL(id, out_dir, N, design, rule, tau)   SCED with a tuning rule of
-%                                        TUNED_RULES (rule.value = kappa_max, rule.xi; NaN = the
-%                                        criterion (9)) on the data sets of the cell, whose
-%                                        censoring limit tau is given (RUN_MAIN_CELL)
-%
-%   SCED as in Sections 2.3-2.4 of the paper: lambda = log(n0); (gamma, kappa) chosen on the
-%   candidate set of SCED_DEFAULT_CFG by the EBIC of eq. (10) with xi = 1 (both fixed by the pilot
-%   study, RUN_PILOT_CELL: the default rule), or with a rule given (the candidate set gamma (the 4
-%   values of the paper) x the values of PRETEST_KAPPA_GRID up to rule.value, and the EBIC with
-%   rule.xi); initial value: the unpenalized PSH estimator when it is
-%   available (p <= n1 and the Newton iteration converges), otherwise the relaxed LASSO
-%   (SCED_INIT); full-coordinate update for p = 10, 40,
-%   block-coordinate update (blocks of 10, at most 500 sweeps) for the larger dimensions.
-%   Standard errors: Fine-Gray sandwich on the selected set.  Accuracy measures use the true
-%   coefficients (design 'psh') or the pseudo-true PSH coefficients (design 'csh', PSEUDO_TRUE).
-%   Cells 45-46 run RUN_PATHS_CELL (Figures 4 and 5).
-%
-%   Saved for cell id with tag T: T.mat (the whole output), T_model.csv, T_coef.csv and
-%   T_arrays.mat (numeric arrays, read by the display files); cells 45-46 save
-%   T_paths.mat.
+%   out = RUN_SCED_CELL(id)
+%   out = RUN_SCED_CELL(id, out_dir, N, design)              design 'psh' (default) or 'csh'
+%   out = RUN_SCED_CELL(id, out_dir, N, design, rule, tau)   a rule of TUNED_RULES
 
 if nargin < 2 || isempty(out_dir), out_dir = fullfile(pwd, 'results'); end
 if nargin < 3 || isempty(N), N = 200; end
@@ -35,7 +12,7 @@ if nargin < 5, rule = []; end
 if nargin < 6, tau = []; end
 c = paper_cells(id);
 fprintf('cell %d: %s\n', id, c.tag);
-if strcmp(c.schedule, 'paths')               % same data as the matching cell of Table 1
+if strcmp(c.schedule, 'paths')
     cells = paper_cells();
     j = find(arrayfun(@(d) strcmp(d.schedule, 'full') && d.case_ == c.case_ && d.n == c.n && ...
                       d.p == c.p && d.rho == c.rho && d.cr == c.cr, cells), 1);
@@ -54,17 +31,19 @@ if ~isempty(rule)
     def = sced_default_cfg();
     K = pretest_kappa_grid();
     xi = rule.xi;
-    if isnan(xi), xi = log(c.n) / (2 * log(c.p)); end          % criterion (9)
+    if isnan(xi), xi = log(c.n) / (2 * log(c.p)); end
     cfg.gamma_grid = def.gamma_grid;
     cfg.kappa_grid = K(K <= rule.value + 1e-12);
     cfg.ebic_xi = xi;
+    cfg.gamma_grid_lasso = [];
 end
 if ~isempty(tau), cfg.tau = tau; end
 out = sced_sim(cfg);
 
 a = struct();
 for f = {'Beta', 'truth', 'tau', 'act', 'beta_hat', 'se', 'beta_init', 'init_used', 'beta_oracle', ...
-         'se_oracle', 'gamma', 'kappa', 'iter', 'converged', 'kkt', 'censoring_rate', 'runtime', 'fit_time'}
+         'se_oracle', 'gamma', 'kappa', 'iter', 'converged', 'kkt', 'censoring_rate', 'runtime', 'fit_time', ...
+         'rule_lasso', 'ebic_xi_used'}
     a.(f{1}) = out.(f{1});
 end
 a.converged = double(a.converged);

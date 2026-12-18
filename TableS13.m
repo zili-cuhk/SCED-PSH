@@ -1,18 +1,8 @@
 function TableS13(mode)
-%TABLES13  Supplementary Table S13: SCED with lambda = C log(n0) for C = 1/4, 1/2, 1, 2, 4, with
-%   the candidate set of (gamma, kappa) rescaled to (gamma / sqrt(C), kappa / C), which keeps
-%   lambda*kappa and lambda*gamma^2 (Supplementary Remark S7), and with the candidate set of the
-%   paper; and SCED with the relaxed LASSO as initial value instead of the unpenalized PSH
-%   estimator (Supplementary Section S3.9).  Settings of Tables 1-2 with rho = 0.25 (cells 13, 14,
-%   17, 18, 21, 22, 25, 26, 29, 30, 33, 34, 37, 38, 41, 42 of PAPER_CELLS; data from the PSH model,
-%   200 replications).  SCED uses its default rule (kappa <= 0.07, EBIC with xi = 1); C = 1 with
-%   the candidate set and initial value of the paper is SCED with the default rule (RUN_SCED_CELL).
+%TABLES13  Supplementary Table S13: SCED with lambda = C log(n0) and with the relaxed LASSO start.
 %
-%   TableS13            writes output/tableS13_lambda_init.tex and .csv (every setting)
-%   TableS13('check')   the same code on 2 replications of a few settings (results/check)
-%
-%   Computation: RUN_LAM_CELL (9 variants) and RUN_SCED_CELL in 16 settings; about 25 minutes on
-%   one core.
+%   TableS13            writes output/tableS13_lambda_init.tex and .csv
+%   TableS13('check')   the same on 2 replications of a few settings (results/check)
 if nargin < 1, mode = ''; end
 addpath(genpath(fullfile(fileparts(mfilename('fullpath')), 'matlab')));
 o = repro_setup(mode);
@@ -25,9 +15,9 @@ rows = {};  cs = '';  T = cell(0, 12);
 for k = 1:numel(C)
     f = fullfile(ldir, [C(k).tag '_lam.mat']);
     if exist(f, 'file') ~= 2, continue; end
-    rows{end + 1} = load(f); %#ok<AGROW>
+    rows{end + 1} = load(f);  %#ok<AGROW>
     rows{end}.main = C(k).a;
-    cs(end + 1) = C(k).case_; %#ok<AGROW>
+    cs(end + 1) = C(k).case_;  %#ok<AGROW>
 end
 if isempty(rows)
     error('TableS13:noFiles', 'no results (cell*_lam.mat) in %s', ldir);
@@ -35,8 +25,6 @@ end
 nc = numel(rows);
 Cv = rows{1}.C;  resc = rows{1}.rescaled;  init = rows{1}.init;
 nv = numel(Cv);
-% variants in the order of the table: C = 1, rescaled C = 1/4, 1/2, 2, 4, unchanged
-% C = 1/4, 1/2, 2, 4, relaxed LASSO initial value
 vlab = cell(1, nv + 1);
 vlab{1} = 'C = 1';
 for v = 1:nv
@@ -61,7 +49,7 @@ for k = 1:nc
         PC(k, v + 1) = s.Pcorr;  FP(k, v + 1) = s.FP;  FN(k, v + 1) = s.FN;
         MSE(k, v + 1) = s.MSE;  CONV(k, v + 1) = 100 * cv;
         T(end + 1, :) = {a.cell, a.case_, a.n, a.p, a.rho, round(100 * a.target_cr), vlab{v + 1}, ...
-                         s.Pcorr, s.FP, s.FN, s.MSE, 100 * cv}; %#ok<AGROW>
+                         s.Pcorr, s.FP, s.FN, s.MSE, 100 * cv};  %#ok<AGROW>
     end
 end
 base = fullfile(o.out, 'tableS13_lambda_init');
@@ -92,17 +80,16 @@ for v = order
     x = [];
     for c = 'AB'
         r = (cs == c);
-        x = [x, avg(PC, r, v), avg(FP, r, v), avg(FN, r, v), avg(MSE, r, v)]; %#ok<AGROW>
+        x = [x, avg(PC, r, v), avg(FP, r, v), avg(FN, r, v), avg(MSE, r, v)];  %#ok<AGROW>
     end
-    x = [x, mean(CONV(:, v), 'omitnan')]; %#ok<AGROW>
-    L{end + 1} = sprintf('%s & %s & %s \\\\', c1, c2, strjoin(fmt_row(x, [1 3 3 4 1 3 3 4 1]), ' & ')); %#ok<AGROW>
-    if v == 1 || v == order(5) || v == order(9), L{end + 1} = '\addlinespace'; end %#ok<AGROW>
+    x = [x, mean(CONV(:, v), 'omitnan')];  %#ok<AGROW>
+    L{end + 1} = sprintf('%s & %s & %s \\\\', c1, c2, strjoin(fmt_row(x, [1 3 3 4 1 3 3 4 1]), ' & '));  %#ok<AGROW>
+    if v == 1 || v == order(5) || v == order(9), L{end + 1} = '\addlinespace'; end  %#ok<AGROW>
 end
 L = [L, {'\bottomrule', '\end{tabular}'}];
 write_lines([base '.tex'], L);
 fprintf('written %s.tex and .csv\n', base);
 end
-
 
 function s = rat_tex(c)
 if c < 1, s = sprintf('$1/%g$', 1 / c); else, s = sprintf('%g', c); end

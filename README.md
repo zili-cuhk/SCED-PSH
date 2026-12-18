@@ -14,12 +14,15 @@ Chen, 2008),
     EBIC = −2ℓₙ(β̂) + df · (log n + 2ξ log p),
 
 where ℓₙ is the log pseudo-likelihood and df the number of nonzero coefficients
-(`matlab/sced/sced_ebic.m`, which works with EBIC/(2n)). SCED uses one rule everywhere, its
-default rule: κ ≤ 0.07 and ξ = 1, fixed by a pilot study on independent data (below), in the
-simulations and for the GSE5479 data. A rule chosen for each simulation setting on pre-test data
-(which uses the true model there) is an option and part of Table S15 (below). The competing
-methods choose their tuning parameters by the criterion (9), −ℓₙ(β̂)/n + df · log(n)/n
-(`matlab/sced/sced_ic.m`). Selective confidence intervals and p-values for the selected
+(`matlab/sced/sced_ebic.m`, which works with EBIC/(2n)). SCED's default rule
+(`matlab/sced/sced_rule.m`) depends only on its initial value, which is computed from the data:
+with the unpenalized PSH estimate (p ≤ n₁; the settings of Tables 1–2) the 20 pairs with κ ≤ 0.07
+and γ ≤ 4.57·10⁻³ and ξ = 0.75; with the relaxed LASSO start (p > n₁; the larger dimensions of
+Figure 3 and the GSE5479 and METABRIC data) the 30 pairs with κ ≤ 0.07 and γ ≤ 0.02 and ξ = 0.75.
+How the rules were chosen is described below and in Supplementary Sections S3.4, S3.11 and S8.
+A rule chosen for each simulation setting on pre-test data (which uses the true model there) is an
+option and part of Table S15 (below). The competing methods choose their tuning parameters by
+the criterion (9), −ℓₙ(β̂)/n + df · log(n)/n (`matlab/sced/sced_ic.m`). Selective confidence intervals and p-values for the selected
 coefficients, conditional on the selection event of SCED's KKT screening with (γ, κ) treated as
 fixed, are given by `matlab/sced/si_sced.m` (Table S17; for the GSE5479 data the fixed-pair screen
 of Table 4).
@@ -64,6 +67,7 @@ few settings, in `results/check/`), in a minute or two.
 | Figure 5: paths over κ | `Figure5.m` | as Figure 4 | 2 min | `figure5_paths_kappa.pdf`, `figure45_paths_summary.csv` |
 | Figure 6: computing times | `Figure6.m` | SCED and the competing methods, 4 settings of Table 1 | 10 min | `figure6_times.pdf/.csv` |
 | Table 4: GSE5479 data | `Table4.m` | main analysis of Section 4 and its fixed-pair screen | 2 min | `table4_gse5479.tex/.csv` |
+| Table 5 and Section S6.1: GSE5479, internal validation of five-year predictions | `Table5.m` | 5 random partitions into 5 groups: the analysis of Table 4 (candidate set and wider κ set) and the clinical model in 25 training sets | 10–20 min | `table5_gse5479_prediction.tex/.csv`, `table5_gse5479_partitions.tex/.csv`, `table5_gse5479_summary.txt` |
 | Table S2: estimation, larger dimensions | `TableS2.m` | as Figure 3 | 1 h | `tableS2_estimation_large_p.tex/.csv` |
 | Table S3: selection frequencies, Case A | `TableS3.m` | SCED with the default rule, 32 settings of Tables 1–2 | 15 min | `tableS3_selfreq_caseA.tex/.csv` |
 | Table S4: selection frequencies, larger dimensions | `TableS4.m` | as Figure 3 | 1 h | `tableS4_selfreq_large_p.tex/.csv` |
@@ -73,11 +77,11 @@ few settings, in `results/check/`), in a minute or two.
 | Table S9: GSE5479, path over κ | `TableS9.m` | main analysis | 1 min | `tableS9_gse5479_kappa_path.tex/.csv` |
 | Table S10: GSE5479, bootstrap | `TableS10.m` | 200 bootstrap resamples | 65 min | `tableS10_gse5479_bootstrap.tex/.csv`, `tableS10_gse5479_bootstrap_resamples.csv` |
 | Table S11: selection, data from cause-specific hazards | `TableS11.m` | SCED with the default rule and the eight competing methods, 8 settings (Cases A and B, ρ = 0.25, 45% censoring) | 15 min | `tableS11_selection_csh.tex/.csv` |
-| Table S12: SCED and the competing methods tuned by common criteria | `TableS12.m` | every method with a tuning parameter, tuned by (9), the BIC and the EBIC on its own path, 32 settings | 40 min | `tableS12_common_criteria.tex/.csv` |
+| Table S12: SCED and the competing methods tuned by common criteria | `TableS12.m` | every method with a tuning parameter, tuned by (9), the BIC and the EBIC with ξ = 1 on its own path, and SCED also by its default rule (ξ = 0.75), 32 settings | 40 min | `tableS12_common_criteria.tex/.csv` |
 | Table S13: the constant in λ and the initial value | `TableS13.m` | SCED with λ = C log(n₀), C = 1/4, …, 4, and with the relaxed LASSO start, 16 settings | 25 min | `tableS13_lambda_init.tex/.csv` |
 | Table S14: three sandwich standard errors | `TableS14.m` | the SCED fits of Table 3, 16 settings of Case A | 3 min | `tableS14_sandwich.tex/.csv` |
 | Table S15: every method with a tuning rule chosen in each setting | `TableS15.m` | SCED and the eight competing methods, each with its rules compared on the same 200 pre-test data sets per setting and the chosen rule applied to the data of Tables 1–2, 32 settings | 6 h | `tableS15_tuned.tex/.csv`, `tableS15_tuned_settings.tex` |
-| Table S16: selection, larger-dimensional settings, nine methods | `TableS16.m` | SCED (shared with Figure 3 and Tables S2, S4) and the eight competing methods, 12 settings with p = 100 to 600 | about a day (mostly MIC) | `tableS16_selection_large_p.tex/.csv` |
+| Table S16: selection, larger-dimensional settings | `TableS16.m` | SCED (shared with Figure 3 and Tables S2, S4) and the competing methods, 12 settings with p = 100 to 600 (MIC computed, but only in the .csv and `tableS16_mic.txt`) | about a day (mostly MIC) | `tableS16_selection_large_p.tex/.csv`, `tableS16_mic.txt` |
 | Table S17: selective inference after SCED | `TableS17.m` | naive and selective 95% intervals for the coefficients selected by SCED (default rule), 32 settings of Tables 1–2 | 15 min | `tableS17_selective_inference.tex/.csv` |
 | Table S18: support after the first sweep; selected sets of the largest initial coefficients | `TableS18.m` | the runs of Table S17, and LSELO and GSELO of Tables 1–2 | seconds | `tableS18_selection_course.tex/.csv` |
 | Table S19: selection with the error-calibrated threshold (Proposition 3) | `TableS19.m` | SCED with the calibrated threshold, alpha = 0.05 and 0.2, on the data sets of Tables 1–2, 32 settings | 1–2 h | `tableS19_calibrated_selection.tex/.csv` |
@@ -88,16 +92,19 @@ few settings, in `results/check/`), in a minute or two.
 | Table S24: the KKT-calibrated threshold in the settings of Tables 1–2 | `TableS24.m` | as Table S22 on the data sets of Tables 1–2, 32 settings, and the runs of Table S19 | about 1 h | `tableS24_kkt_main.tex/.csv`, `tableS24_kkt_main_totals.csv` |
 | Tables S25–S28: coverage conditional on screening paths, independent validation, sample splitting and reuse of the full sample (Sections S3.19–S3.21) | `R/run_R.sh`, `R/export_tables.py` | the R programs in `R/` (below); 42,000 simulated data sets | about 12 min | `R/Run.<name>/S25.csv`, …, `S28.csv` |
 | Section S3.12: selective intervals with an infinite limit (also Sections S3.14 and S3.16) | `InversionCheck.m` | the fits concerned, from the runs of Tables S17 and S19–S24 | a minute | `inversion_check.csv`, `inversion_check_summary.csv` |
-| Section S3.17: initialization, size limits and numerical stopping | `FitDiagnostics.m` | SCED refitted at the 20 pairs of the candidate set on the data sets and initial values of Tables 1–2 and Figure 3, 44 settings, with the explicit ranges of Proposition 5 for the true active set | about as long as SCED in Tables 1–2 and Figure 3 (1–1.5 h) | `fit_diagnostics.tex/.csv`, `_totals.csv`, `_outside.csv`, `_fp.csv` |
+| Section S3.17: initialization, size limits and numerical stopping | `FitDiagnostics.m` | SCED refitted at the pairs of the default rule's candidate set (20 in Tables 1–2, 30 with the relaxed LASSO start of Figure 3) on the data sets and initial values of Tables 1–2 and Figure 3, 44 settings, with the explicit ranges of Proposition 5 for the true active set | about as long as SCED in Tables 1–2 and Figure 3 (1–1.5 h) | `fit_diagnostics.tex/.csv`, `_totals.csv`, `_outside.csv`, `_fp.csv` |
 | Section S3.18: selection and coverage under fixed tuning | `FixedR.m` | SCED at a prespecified signed model with fixed tuning, 6 settings (below) | a few minutes | `output/fixedR/fixedR_summary.csv`, `fixedR_table.tex` |
 | Figure S1: one-coordinate thresholding rules of SCED and LSELO (Proposition 1) | `FigureS1.m` | none (`matlab/sced/thr_rule.m`) | seconds | `figureS1_thresholding.pdf` |
+| Figure S2: accuracy of every tuning rule in Cases A and B, pre-test data (Sections S3.11 and S8) | `FigureS2.m` | the pre-test results of Table S15 (no new fits) | seconds after Table S15 | `figureS2_frontier.pdf/.csv` |
+| Table S33: the simulation study on new data sets (Section S8) | `TableS33.m` | the runs of `FreshStudy.m` (below; not started by `run_all.sh`) | seconds after them | `tableS33_fresh.tex/.csv` |
+| Summaries of tables quoted in the text (averages, ranges and counts over settings) | `TextNumbers.m` | the .csv files of the other displays and the GSE5479 fits (run last) | seconds | `text_numbers.txt` |
 
 Times are for one MATLAB process (one R process for Tables S25–S28) on a recent laptop when
 nothing is in `results/` yet; a computation shared with a display run before takes no time.
-Tables S1 and S5 describe the methods and contain no computed results. Tables 4 and S8–S10 need
-the GSE5479 files (below). `InversionCheck.m` and `FitDiagnostics.m` write no table of the paper:
-they give the numbers quoted in Supplementary Sections S3.12 and S3.17. Table 5 and Supplementary
-Section S6.1 are not computed by this repository (below).
+Tables S1 and S5 describe the methods and contain no computed results. Tables 4, 5 and S8–S10
+need the GSE5479 files (below). `InversionCheck.m` and `FitDiagnostics.m` write no table of the
+paper: they give the numbers quoted in Supplementary Sections S3.12 and S3.17. Tables S29–S32 come
+from `Metabric.m` and Table S33 from the runs of `FreshStudy.m` (below).
 
 ### Running everything
 
@@ -118,7 +125,7 @@ number of processes; most of it is MIC in Tables S15 and S16. It can be stopped
 (`bash run_all.sh stop`) and resumed. `bash run_all.sh displays` runs every display file in the
 foreground, from the results so far. In MATLAB, `repro_displays` does the same.
 
-## Section 4: GSE5479 bladder cancer data (Tables 4 and S8–S10)
+## Section 4: GSE5479 bladder cancer data (Tables 4, 5 and S8–S10)
 
 Put three public files in the folder `data/GSE5479`:
 
@@ -140,8 +147,9 @@ The 1381 features of the processed data include the blank spots (SEQ1379–SEQ13
 and the LNA control probes (SEQ1046–SEQ1061) of GEO platform GPL4060; these 40 features are removed,
 leaving 1341 probes. SCED is applied to the standardized probes with age, sex, stage, grade and
 BCG/MMC instillation as unpenalized covariates (relaxed lasso start, blocks of ten covariates
-visited in a fixed order as in the simulations with larger p, λ = log(n₀) = log(117), EBIC with
-ξ = 1 on the default candidate set, κ ≤ 0.07), and the Fine–Gray model is refitted with the
+visited in a fixed order as in the simulations with larger p, λ = log(n₀) = log(117), the default
+rule of the relaxed lasso start: EBIC with ξ = 0.75 on the 30 pairs with κ ≤ 0.07), and the
+Fine–Gray model is refitted with the
 clinical covariates and the selected probes (sandwich standard errors and Wald p-values, not
 adjusted for the selection). The last two columns of Table 4 are the fixed-pair screen: nominal
 95% screening intervals and p-values from the selection event (12)–(13) at the winning pair
@@ -151,25 +159,192 @@ progression dated at the death, with age as the only unpenalized covariate, and 
 visited in a random order, each also with κ extended to the other values of the pilot grid, 0.10,
 0.15 and 0.20 (the pilot study chose κ ≤ 0.07 because these values gave more false negatives).
 `TableS9.m` follows the main analysis for κ from 0.03 to 0.12, and `TableS10.m` repeats it on 200
-bootstrap resamples of the patients. The analyses are in `matlab/realdata/gse5479_unit.m`. Gene
+bootstrap resamples of the patients. `Table5.m` validates the five-year predictions internally
+(`matlab/realdata/gse5479_cv.m`): five random partitions of the 300 patients into five groups of 60
+(stream mrg32k3a, seed 20261215); in each of the 25 training sets of 240 patients the whole
+analysis of Table 4 is repeated (centering, standardization, relaxed lasso, SCED's search with the
+candidate set and with the wider κ set, EBIC, refit), and the Fine–Gray model with the five clinical
+covariates alone is fitted; each predicts the cumulative incidence at 60 months for the held-out
+patients, and the Brier score uses censoring weights from the training set (Schoop et al., 2011).
+The analyses are in `matlab/realdata/gse5479_unit.m`. Gene
 symbols of the reported probes (from their GenBank accessions on platform GPL4060) are in
 `matlab/realdata/gse5479_genes.csv`.
 
+## METABRIC breast cancer data (`Metabric.m`)
+
+Download the cBioPortal study `brca_metabric` (Curtis et al., 2012, *Nature* 486: 346–352;
+Pereira et al., 2016, *Nature Communications* 7: 11479; Open Database License, see
+`brca_metabric/LICENSE`) and extract it in the folder `data/METABRIC`:
+
+```
+mkdir -p data/METABRIC && cd data/METABRIC
+curl -L -O https://datahub.assets.cbioportal.org/brca_metabric.tar.gz
+tar -xzf brca_metabric.tar.gz
+```
+
+The files used are `brca_metabric/data_clinical_patient.txt`, `brca_metabric/data_clinical_sample.txt`
+and `brca_metabric/data_mrna_illumina_microarray.txt` (log2 intensities, Illumina HT-12 v3).
+`matlab/realdata/prepare_metabric.m` builds the analysis data: the patients with an expression
+profile, a known vital status and known number of positive lymph nodes, grade, tumour size and
+oestrogen receptor status by immunohistochemistry (1792 of 1980; the other covariates used are
+complete). The event of interest is death from breast cancer and the competing event death from
+other causes; follow-up is censored at 10 years in the main analysis (480 deaths from breast cancer,
+217 from other causes, 1095 censored). Expression rows with a missing value are removed (11 of
+20603) and the rows of a gene symbol averaged (20374 genes). The patients are split at random into
+a discovery and a validation half, stratified by cohort and by status at 10 years
+(`matlab/realdata/metabric_settings.m`).
+
+The censoring distribution differs between the five cohorts (the Kaplan–Meier estimate of
+P(C ≥ 10 years) is 0.56 and 0.62 in cohorts 1 and 4 and about 0.94 in the other three), so the
+risk-set weights of the Fine–Gray model use the Kaplan–Meier estimate within each cohort: a patient
+with a competing event at X<sub>j</sub> < t has weight G<sub>s</sub>(t−)/G<sub>s</sub>(X<sub>j</sub>−),
+with s her cohort (`fg_prepare(X, Delta, Iota, strata)`, as `cmprsk::crr` with `cengroup`), and the
+sandwich standard errors use the Kaplan–Meier correction of each cohort. Without strata the code
+performs exactly the arithmetic of a single censoring distribution, so the other results are
+unchanged.
+
+SCED is applied to the discovery half as to the GSE5479 data (relaxed lasso start, blocks of ten
+covariates in a fixed order, λ = log(n₀), EBIC with ξ = 0.75 on the 30 pairs of the default rule
+of that start), to the 2000
+genes with the largest variance in the discovery half, standardized, with unpenalized clinical
+covariates (age, log tumour size, grade, log(1 + positive nodes), ER, HER2, chemotherapy, hormone
+therapy, radiotherapy, cohort). The selected genes are then tested on the validation half
+(unpenalized Fine–Gray model with the clinical covariates, sandwich standard errors, Wald test of
+the genes), and the prediction of death from breast cancer at 5 and 10 years by three models fitted
+on the discovery half (no covariates; clinical covariates; clinical covariates and SCED's genes,
+refitted) is measured on the validation half: Brier score and AUC (Blanche et al., 2013, definition
+2: competing events among the controls), with censoring weights within cohorts and bootstrap
+intervals. `Metabric.m` also computes the fixed-pair screen on the discovery half (not for the
+analyses of all genes, where it would need the covariance of all 20387 scores). The primary
+analysis concerns the ER-positive patients; its sensitivity analyses use 15 years of follow-up, one
+censoring distribution for all cohorts, and all genes, and the same four analyses are reported for
+all patients. The analyses are in `matlab/realdata/metabric_unit.m`.
+
+`bash run_all.sh Metabric` computes the missing units (about two hours on one MATLAB process, most
+of it for the two analyses of all genes) and writes in `output/metabric/`:
+
+- `metabric_cohorts.csv`: patients, events and censoring by cohort (Table S29);
+- `metabric_genes_<analysis>.csv` and `.tex`: the selected genes, with the refit and the screen on
+  the discovery half and the Fine–Gray estimates on the validation half (Table 6);
+- `metabric_initial.csv` and `.tex`: the genes of the relaxed lasso start, kept or removed by SCED,
+  on the validation half, jointly and one at a time (Table S32);
+- `metabric_clinical.csv`, `metabric_prediction.csv` (Table S31), `metabric_sensitivity.csv`
+  (Table S30), `metabric_allgenes.csv` (the criterion of each analysis of all genes at the SCED
+  estimate of the corresponding analysis of 2000 genes) and `metabric_criterion.csv` (for each
+  analysis of 2000 genes, the cost of one gene in the criterion against the gain in discovery log
+  partial likelihood from adding the best further gene or removing a selected one).
+
+`bash run_all.sh Metabric check` runs the same code on 200 genes.
+
 ## Pilot study for SCED's default criterion and candidate set (Table S6)
 
-The default rule (the criterion and the candidate set of (γ, κ), the same in every setting) was
-fixed in a pilot study on data independent of the reported results: in each of cells 1–44, 40 data sets from
+The default rule (the criterion and the candidate set of (γ, κ), one for each kind of initial
+value) was fixed in a pilot study on data independent of the reported results: in each of cells 1–44, 40 data sets from
 substreams 201–240 of the cell's random-number stream (the simulation study uses substreams
 1–200), generated from cause-specific hazards (the design of Table S11, below). The rule is
 used unchanged for the data from the PSH model. SCED is fitted on the full 6 × 8 grid (γ: 6 log-spaced values from 5·10⁻⁴ to 0.02;
 κ ∈ {0.01, 0.02, 0.03, 0.05, 0.07, 0.10, 0.15, 0.20}); the criteria (the criterion (9) and EBIC
 with ξ = 0, 0.5, 0.75, 1) and the candidate sets {κ ≤ κmax, γ ≤ γmax},
 κmax ∈ {0.05, 0.07, 0.10, 0.20} and γmax the 3rd–6th value of the γ grid, are compared on the same
-fits. Rule: the highest Pcorr averaged over the settings of Tables 1–2 (ties: the larger set).
-Chosen: EBIC with ξ = 1 on κ ≤ 0.07 and γ ≤ 4.57·10⁻³ (20 points), the default of
-`matlab/sced/sced_default_cfg.m` (`TableS6.m`, `matlab/simulation/run_pilot_cell.m`). The default
-rule is SCED's rule in every table and figure (in Table S15 its own rule, compared with a rule
-chosen in each setting, next section).
+fits. Rule for the unpenalized initial value (p ≤ n₁): the highest Pcorr averaged over the
+settings of Tables 1–2 (ties: the larger set). Chosen: EBIC with ξ = 1 on κ ≤ 0.07 and
+γ ≤ 4.57·10⁻³ (20 points; in the revision the criterion of this rule was changed to the EBIC
+with ξ = 0.75, chosen on the pre-test data, next sections; Table S6 marks that rule with a double
+dagger). Rule for the relaxed LASSO start (p > n₁): the highest Pcorr averaged
+over the settings with p ≥ 100 (cells 1–12, where the start is the relaxed LASSO; ties: the larger
+set). Chosen: EBIC with ξ = 0.75 on κ ≤ 0.07 and γ ≤ 0.02 (30 points; Pcorr over p ≥ 100 87.1%
+against 81.9% for the first rule in the pilot data). The second rule was added in the revision,
+after the first results in the larger dimensions had shown that the first rule, chosen on the
+settings with p ≤ 40, was not the best one there; the pilot data and fits are the same, only the
+average that the choice maximizes is taken over the other settings. Both rules are the defaults of
+`matlab/sced/sced_default_cfg.m` and are applied by `matlab/sced/sced_rule.m` according to the
+initial value of each data set (`TableS6.m` checks that the candidate set of the first rule and
+the second rule agree with the defaults,
+`matlab/simulation/run_pilot_cell.m`). The default rule is SCED's rule in every table and figure
+(in Table S15 its own rule, compared with a rule chosen in each setting, next section).
+
+## Initial values and a search under SCED's criterion (pilot data; no display of the paper)
+
+`StartStudy.m` (with `matlab/simulation/run_start_cell.m`, `run_multistart_cell.m`,
+`run_ebic_gap_cell.m`, `psh_lasso_path.m` and `psh_lasso_steps.m`) asks whether another initial
+value would help SCED where its start is the relaxed LASSO, on the pilot data sets of cells 1–12
+(substreams 201–240; data from cause-specific hazards as in Table S6, `'csh'`, and from the PSH
+model, `'psh'`). `StartStudy('run', 1:12, D)` computes eight initial values: the relaxed LASSO
+with the support chosen by the BIC (SCED's), by the EBIC with ξ = 1, or the largest support of
+its path with at most ⌊n₁/3⌋ covariates; the LASSO at the level of the score at the truth and at
+half of it; and the ⌊n₁/3⌋ covariates ranked first by one Newton step of ridge-PSH (small and
+large ridge) or by marginal score statistics, each refitted without penalty.
+`StartStudy('summary', [], D)` gives how often each contains the three active covariates.
+`StartStudy('multi', 1:12, D)` fits SCED (default rule) from SCED's start and from two others and
+selects by the EBIC over all fits; `StartStudy('multisummary', [], D)` compares the strategies
+with the criterion fixed before the run (at least 2 points of Pcorr over the 12 settings, Case B
+not lower, PSH data). No other start raised Pcorr, so SCED keeps its initial value.
+`StartStudy('gap', 1:44, D)` fits SCED as it is on the pilot data sets of cells 1–44 and
+classifies its misses under the EBIC of its rule evaluated at unpenalized refits: a "search" miss
+when the true model beats SCED's model and every model one covariate away from it, a "criterion"
+miss otherwise. On the same fits it records two variants: the candidate fit with the smallest
+EBIC at its refit ("refit"), and SCED followed by add/remove moves while that EBIC decreases
+("polish"). `StartStudy('gapsummary', [], D)` gives the table and the criterion fixed before the
+run (at least 1 point of Pcorr over the 44 settings and Case B not more than 0.5 point lower, PSH
+data); `StartStudy('gapcheck')` is a quick check. Results in `results/start_study`; none of them
+enters a table of the paper.
+
+## The xi of the EBIC in SCED's default rule (pre-test data; no display of the paper)
+
+`XiStudy.m` (with `matlab/simulation/run_xi_cell.m`) varies only the xi of the EBIC in SCED's
+default rule, on a grid 0.50, 0.525, ..., 1 refined to steps of 0.0025 between 0.74 and 0.76, with
+the candidate set of the rule unchanged. `XiStudy('pretest')` evaluates the grid for the
+unpenalized initial value (cells 13–44) on the pre-test data sets of Table S15 (substreams 401–600,
+independent of the reported data) from their saved fits, without new fits, and checks the values at
+xi = 0.5, 0.75 and 1 against `tuned_rules.m`; these are the data on which xi may be chosen.
+`XiStudy('run', ids)` refits SCED with its default rule on the data sets of the simulation study
+(substreams 1–200; cells 13–44 by default, 1–12 optional) and selects (γ, κ) by the EBIC with every
+xi of the grid on the same fits (`cfg.ebic_xi_alt` of `sced_sim.m`); the fits with the default rule
+are checked against those of `run_sced_cell.m`. `XiStudy('csh', ids)` does the same with data from
+cause-specific hazards in the settings of Table S11 (cells 14, 18, ..., 42 by default; accuracy
+against the pseudo-true PSH coefficients), where the PSH model is only a working model.
+`XiStudy('summary')` averages Pcorr, FP, FN and MSE by case, with GSELO, LSELO and SELO of Tables
+1–2 and Table S11 for comparison; `XiStudy('check')` and `XiStudy('checkcsh')` are quick checks.
+Results in `results/xi_study`.
+
+Outcome (revision): the study was made after the results of the simulation study had been seen.
+On the pre-test data, the single rule with the highest Pcorr over the 32 settings of Tables 1–2
+among the rules of `tuned_rules.m` is κ ≤ 0.07 with the EBIC with ξ = 0.75, and
+`matlab/sced/sced_default_cfg.m` now uses ξ = 0.75 for the unpenalized initial value (ξ = 1
+before). The rule was then locked and checked on new data sets (next section). Every table and
+figure uses it; the GSE5479 and METABRIC analyses are not affected (their start is the relaxed
+LASSO, whose rule already had ξ = 0.75).
+
+## The simulation study on new data sets (FreshStudy.m; Table S33)
+
+`FreshStudy.m` (with `matlab/simulation/run_fresh_cell.m`) replicates the simulation study on new
+data sets: substreams 1001–1200 of every cell's random-number stream (the paper uses 1–200, the
+pilot study 201–240, the pre-test of Table S15 401–600). `FreshStudy('check')` confirms that the
+runner reproduces the saved results of `run_sced_cell.m` and `run_competitors_cell.m` (whose
+optional argument `subs` gives the substreams) on a few data sets of cell 22.
+`FreshStudy('lock', xi)` then fixes SCED's rule before any new data set exists: the default rule of
+`sced_default_cfg.m` with the EBIC's xi for the unpenalized initial value set to xi; the
+relaxed-LASSO rule is unchanged, and the competing methods keep their own procedures. It writes
+`results/fresh/LOCK.mat` and `LOCK.txt` (time, rule, substreams, cells and the MD5 of every file of
+`matlab/sced`, `matlab/competitors` and `matlab/simulation`); `FreshStudy('run', group, w, W)` stops
+if the code differs from the locked code. Groups: `main` (cells 13–44), `csh` (the settings of
+Table S11, data from cause-specific hazards), `big` (cells 1–12). `FreshStudy('summary')` compares
+every method on the new data sets with the data sets of the paper. Whatever they show, the results
+on the new data sets are to be reported; a change of SCED after them would need other new data sets.
+`TableS33.m` calls `FreshStudy('summary')` and writes Supplementary Table S33 (Section S8).
+
+## GSELO and LSELO in the larger-dimensional settings: LQA or coordinate descent (SeloAlgStudy.m)
+
+In the larger-dimensional settings (cells 1–12, p ≥ n₁) the unpenalized estimate does not exist,
+and SCED and the authors' codes of GSELO and LSELO (local quadratic approximation, LQA) start from
+the relaxed LASSO. `SeloAlgStudy.m` (with `matlab/simulation/run_selo_alg_cell.m`) compares, for
+both methods, the authors' code with coordinate descent of the same penalty (`cmp_fit.m`, methods
+`'gselo'` and `'lselo'`; the LSELO thresholding rule is `cmp_lselo_thresh.m`, with μ = 2/τ²,
+τ = 0.01) on the pilot data sets (substreams 201–240), not on the data sets of the paper or the new
+data sets. `SeloAlgStudy('test')` checks the thresholding rule against a grid search and the
+comparator code against its reference values; `SeloAlgStudy('summary', 201, 240)` applies the rule
+fixed in advance (coordinate descent only if its average Pcorr exceeds that of the authors' code by
+at least one point). Results in `results/selo_alg`; no display of the paper.
 
 ## A tuning rule chosen for SCED in each simulation setting (option; Table S15)
 
@@ -185,7 +360,7 @@ substreams 1–200, and of the pilot study), from the PSH model (`run_pretest_ce
    500 sweeps in the larger-dimensional settings, as in the reported fits);
 2. a rule is an upper limit κmax ∈ {0.07, 0.10, 0.15, 0.20, 0.30} of κ with a criterion: the EBIC
    with ξ = 0 (the BIC), 0.25, 0.5, 0.75, 1, or the criterion (9) (30 rules; the default rule is
-   κmax = 0.07 with ξ = 1). On each data set a rule selects (γ, κ) among the points with
+   κmax = 0.07 with ξ = 0.75). On each data set a rule selects (γ, κ) among the points with
    κ ≤ κmax by its criterion, as the default rule does;
 3. the rule with the largest percentage of pre-test data sets on which the selected model is the
    true one is chosen (ties: the smaller FP + FN, then the rule closest to the default rule). This
@@ -230,6 +405,12 @@ The choice uses the true model of each setting on the pre-test data. The table r
 method's Pcorr with its own rule and with the tuned rule, by case and p, and the number of settings
 in which each method is the most accurate; the `.csv` file lists the rule chosen for every method
 and setting. The time is dominated by MIC (one fit per rule).
+
+`FigureS2.m` plots the same pre-test comparison as a trade-off: for every rule of every method its
+Pcorr averaged over the 16 settings of Case A against its Pcorr averaged over the 16 settings of
+Case B, with each method's frontier (the rules that no other rule of the method beats in both
+cases) and its own rule (SCED: the default rule). It uses the values compared by `tuned_choice.m`
+(`pre_Pcorr` in `results/psh/tuned/`) and computes no new fits.
 
 ## GSELO's zero threshold (Table S7)
 
@@ -418,6 +599,8 @@ drivers read parts of other source files (for example `ReuseStudy/original.R`) b
   the same settings (`reuse.R`, `summary.R`).
 
 The seeds are set at the top of each driver (R's default Mersenne-Twister generator with inversion).
+The EBIC in the three studies uses ξ = 0.75, as in SCED's default rule (`2*.75*log(p)` in
+`PathStudy/study.R`, `PathStudy/ipcw.R`, `SplitStudy/split.R` and `ReuseStudy/original.R`).
 `mc_errors.R` reads the replication records of a run and writes the binomial Monte Carlo standard
 error of every proportion in the four tables and the standard errors of the paired differences.
 The programs `PathStudy/verify.R` (arguments `study.R 300`, `study.R 1000`, `ipcw.R 300`,
@@ -428,19 +611,18 @@ calculations and compare them with its saved results; run them in a copy of the 
 study folders). Tables S25–S28 of the paper are the output of one complete run with R 4.4.2 on
 macOS (reference BLAS and LAPACK 3.12.0); a second complete run gave identical results.
 
-## Not in this repository
-
-Table 5 and Supplementary Section S6.1 (internal validation of the five-year predictions for the
-GSE5479 data by repeated cross-validation) are computed by separate scripts, which are not part of
-this repository.
-
 ## Methods
 
-* **SCED** (`matlab/sced/`): λ = log(n₀), n₀ = number of uncensored subjects; (γ, κ) on the
-  candidate set γ ∈ {5.0·10⁻⁴, 1.05·10⁻³, 2.19·10⁻³, 4.57·10⁻³} × κ ∈ {0.01, 0.02, 0.03, 0.05,
-  0.07} (20 points), chosen by EBIC with ξ = 1 (the default rule, fixed by the pilot study; with
-  `SCED_RULE=tuned`, the rule of each setting, above); initial value: the unpenalized PSH estimator when it is
-  available (p ≤ n₁ and Newton's method converges), otherwise the relaxed LASSO; step parameter
+* **SCED** (`matlab/sced/`): λ = log(n₀), n₀ = number of uncensored subjects; initial value: the
+  unpenalized PSH estimator when it is available (p ≤ n₁ and Newton's method converges), otherwise
+  the relaxed LASSO (other initial values are options of `sced_init.m`: the relaxed LASSO chosen
+  by the EBIC or refitted on the largest support of its path with at most ⌊n₁/3⌋ penalized
+  covariates, a zero vector, or a vector given by the user; every table and figure uses the
+  default); (γ, κ) by the default rule of the initial value (`sced_rule.m`, fixed by the
+  pilot study): with the unpenalized estimator the candidate set γ ∈ {5.0·10⁻⁴, 1.05·10⁻³,
+  2.19·10⁻³, 4.57·10⁻³} × κ ∈ {0.01, 0.02, 0.03, 0.05, 0.07} (20 points) and EBIC with ξ = 0.75, with
+  the relaxed LASSO the same κ values with γ also 9.56·10⁻³ and 0.02 (30 points) and EBIC with
+  ξ = 0.75 (with `SCED_RULE=tuned`, the rule of each setting, above, for every initial value); step parameter
   t₀ = 1 with line search (t doubled until the descent condition holds, at most up to 10¹², after
   which the block is left unchanged in that sweep); the iterations stop when ‖β⁽ᵏ⁺¹⁾ − β⁽ᵏ⁾‖² ≤ ε·max(‖β⁽ᵏ⁾‖², 1),
   ε = 10⁻⁵ (Algorithm 1); zeros come from the KKT screening, with no threshold; Fine–Gray sandwich
@@ -460,16 +642,21 @@ this repository.
   BFGS as in the R package coxphMIC). For the other competing methods, coefficients with
   |β| < 10⁻⁵ are set to zero; the coordinate-descent methods give exact zeros, so this matters for
   MIC only. The same procedures are used in the larger-dimensional settings of Table S16 (ALASSO
-  and MIC then start from the LASSO and ridge estimates when p ≥ n₁), except that GSELO is fitted
-  there by the coordinate descent of SELO (θ = 2 log 2/τ², τ = 0.01; `cmp_gselo_thresh.m`). MIC's BFGS step uses finite-difference gradients, as in coxphMIC, so its
+  and MIC then start from the LASSO and ridge estimates when p ≥ n₁; MIC, which never selects the
+  true model there, is left out of the table), except that GSELO is fitted there by the
+  coordinate descent of SELO (θ = 2 log 2/τ², τ = 0.01; `cmp_gselo_thresh.m`), the more accurate of
+  its two algorithms on the pilot data (`SeloAlgStudy.m`; for LSELO its authors' code was the more
+  accurate). MIC's BFGS step uses finite-difference gradients, as in coxphMIC, so its
   cost grows with p²; there it takes most of the computing time. The competing methods are
   computed and saved one method at a time, so an interrupted run keeps the finished methods.
 * All methods use the same IPCW Fine–Gray pseudo-likelihood code (`matlab/sced/fg_core.m`).
 
 ## Tests
 
-`matlab/sced/test_sced.m`, `matlab/sced/test_kkt.m`, `matlab/sced/test_cert.m` and
-`matlab/competitors/test_competitors.m` compare the MATLAB code with
+`matlab/sced/test_sced.m`, `matlab/sced/test_kkt.m`, `matlab/sced/test_cert.m`,
+`matlab/sced/test_strata.m` (censoring strata), `matlab/sced/test_init.m` (the initial-value
+options of `sced_init.m`) and `matlab/competitors/test_competitors.m` compare
+the MATLAB code with
 reference values computed by an independent implementation (files in the `test/` folders; for
 `si_sced.m`, two cases with one false positive) and run
 internal consistency checks (finite-difference gradients and Hessians, a dense IPCW implementation,
@@ -480,11 +667,20 @@ display file in check mode.
 ## Layout
 
 ```
-Figure1.m ... FigureS1.m   one file per table and figure of the paper (table above)
+Figure1.m ... TableS33.m   one file per table and figure of the paper (table above)
+TextNumbers.m              summaries of tables quoted in the text (output/text_numbers.txt)
 InversionCheck.m           numbers quoted in Supplementary Section S3.12 (failed inversions)
 FitDiagnostics.m           numbers quoted in Supplementary Section S3.17 (initialization, size
                            limits, line search, numerical stopping)
 FixedR.m                   Supplementary Section S3.18 (fixed tuning; code in matlab/fixedR)
+Metabric.m                 the METABRIC analyses (code in matlab/realdata/metabric_*.m)
+StartStudy.m               study of initial values and of a search under SCED's criterion on the
+                           pilot data (no display of the paper)
+XiStudy.m                  the xi of the EBIC in SCED's default rule (no display of the paper)
+FreshStudy.m               the simulation study on new data sets, after SCED's rule is locked
+                           (tabulated by TableS33.m)
+SeloAlgStudy.m             LQA or coordinate descent for GSELO and LSELO in the larger settings
+                           (pilot data; no display of the paper)
 run_all.sh                 runs them from a shell (check, full run in parallel, status, one display)
 R/                         Tables S25-S28: PathStudy, SplitStudy, ReuseStudy (base R), run_R.sh,
                            export_tables.py, mc_errors.R; runs in R/Run.<name> (not part of the
@@ -495,8 +691,10 @@ matlab/simulation/         simulation settings (cells) and their runs: SCED, com
                            paths, pilot study, GSELO threshold, common criteria, the constant in
                            lambda and the initial value, sandwich standard errors, tuning rules
                            chosen in each setting, selective inference, calibrated thresholds,
-                           debiased intervals, explicit ranges, fit diagnostics
-matlab/realdata/           Section 4 (GSE5479): data preparation, analyses, gene symbols
+                           debiased intervals, explicit ranges, fit diagnostics, the studies of
+                           initial values and of xi
+matlab/realdata/           Section 4 (GSE5479) and METABRIC: data preparation, analyses, gene
+                           symbols
 matlab/fixedR/             Supplementary Section S3.18: design, replications, intervals, summary
 matlab/displays/           functions shared by several displays (selection and estimation tables,
                            path figures, accuracy measures)

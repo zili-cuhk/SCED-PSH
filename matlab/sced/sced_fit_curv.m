@@ -1,30 +1,9 @@
 function [beta, info] = sced_fit_curv(Z, F, beta0, lam, kap, th, opt)
-%SCED_FIT_CURV  SCED fit for fixed (lambda, kappa, theta = 1/gamma^2) with coordinate-wise step
-%   parameters equal to the curvature of the loss (Section 2.7 of the paper: the rule with the
-%   KKT-calibrated threshold).
+%SCED_FIT_CURV  SCED fit with coordinate-wise step parameters equal to the curvature of the loss
+%   (Section 2.7).
 %
-%   The update (8) of SCED_FIT with the common step parameter t replaced by t_j = tau * h_j, h_j
-%   the curvature of l = -2 l_n/n in coordinate j at the current estimate (the diagonal of its
-%   Hessian, FG_DIAG_CURV, bounded below by opt.hmin):
-%       beta_tilde_j = beta_j - grad_j l(beta) / t_j
-%       beta_j <- 0                                        if |t_j * beta_tilde_j| <= lambda*kappa
-%       beta_j <- t_j*beta_tilde_j / (t_j + lambda*w_j)    otherwise,
-%   w_j = psi'(|beta_j|) / max(|beta_j|, epsb), all coordinates updated together; in every sweep
-%   tau = 1 first and tau is doubled until Q decreases by at least (ups/2)*sum_j t_j*step_j^2.
-%   With t_j = h_j a coefficient at zero stays at zero exactly when |grad_j l| <= lambda*kappa, and
-%   a nonzero coefficient is kept when |t_j beta_j - grad_j l| > lambda*kappa, so that both
-%   conditions compare the same quantity with lambda*kappa to first order: there is no band of
-%   values in which a zero and a nonzero coefficient are both fixed points, which with a common t
-%   larger than h_j is lambda*kappa*h_j/t < |grad_j l at 0| <= lambda*kappa.
-%   Unpenalized coordinates (opt.pen = false) take the step beta_tilde_j.
-%
-%   [beta, info] = SCED_FIT_CURV(Z, F, beta0, lam, kap, th)
 %   [beta, info] = SCED_FIT_CURV(Z, F, beta0, lam, kap, th, opt)
-%   opt.pen, opt.tol, opt.kkt_tol, opt.maxit, opt.df_max, opt.ups, opt.epsb, opt.tmax as in
-%   SCED_FIT (full-coordinate update only); opt.hmin (default 1e-6).
-%   info as in SCED_FIT: iter, converged, kkt, loss, dense, t (p x 1: the step parameters t_j of
-%   the last screening, for SI_SCED), supp1 (support after the first sweep), t1 (step parameters
-%   of the first sweep).
+%     opt as in SCED_FIT (full-coordinate update), and opt.hmin (default 1e-6)
 
 [n, p] = size(Z);
 if nargin < 7, opt = struct(); end
@@ -59,19 +38,19 @@ for it = 1:opt.maxit
     while true
         t = tau * h;
         bt = beta - g ./ t;
-        newb = bt;                                      % unpenalized coordinates: step bt
-        keep = pen & (abs(t .* bt) > lam * kap);        % KKT zero-screening
+        newb = bt;
+        keep = pen & (abs(t .* bt) > lam * kap);
         newb(pen & ~keep) = 0;
         om = sced_dpsi(abs(beta(keep)), kap, th) ./ max(abs(beta(keep)), opt.epsb);
-        newb(keep) = t(keep) .* bt(keep) ./ (t(keep) + lam * om);   % diagonal LQA shrinkage
+        newb(keep) = t(keep) .* bt(keep) ./ (t(keep) + lam * om);
         d = newb - beta;
-        if ~any(d)                                      % nothing moves
+        if ~any(d)
             break;
         end
         etaN = Z * newb;
         [fN, vN, S0N, eN] = fg_core(etaN, F);
         qN = fN + lam * sum(sced_psi(abs(newb(pen)), kap, th));
-        if qN <= q - 0.5 * opt.ups * sum(t .* d .^ 2) + 1e-12 * (1 + abs(q))   % sufficient descent
+        if qN <= q - 0.5 * opt.ups * sum(t .* d .^ 2) + 1e-12 * (1 + abs(q))
             beta = newb;
             eta = etaN;
             f = fN;
@@ -80,7 +59,7 @@ for it = 1:opt.maxit
             e = eN;
             break;
         end
-        if tau >= opt.tmax                              % no acceptable step: keep the estimate
+        if tau >= opt.tmax
             break;
         end
         tau = 2 * tau;
@@ -108,7 +87,6 @@ info = struct('iter', it, 'converged', converged, 'kkt', kkt, 'loss', f, 'dense'
               't', tco, 'supp1', supp1, 't1', t1co);
 end
 
-
 function [f, kkt] = sced_kkt(Z, F, beta, eta, sZev, lam, kap, th, pen)
 % Largest violation of the coordinate-wise KKT conditions of Q (as in SCED_FIT).
 [f, v] = fg_core(eta, F);
@@ -121,7 +99,6 @@ viol(nz) = abs(g(nz) + lam * sced_dpsi(abs(beta(nz)), kap, th) .* sign(beta(nz))
 viol(~pen) = abs(g(~pen));
 kkt = max(viol);
 end
-
 
 function s = set_default(s, name, val)
 if ~isfield(s, name) || isempty(s.(name))

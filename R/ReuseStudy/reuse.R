@@ -1,5 +1,5 @@
 # Rscript --vanilla reuse.R 400 0 1500
-# Use the frozen V5 functions up to (but excluding) its Monte Carlo driver.
+# Use the functions of original.R up to (but excluding) its Monte Carlo driver.
 src=readLines('original.R')
 eval(parse(text=src[1:(grep('^one=function',src)-1)]))
 m=n

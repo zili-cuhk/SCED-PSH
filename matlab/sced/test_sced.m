@@ -1,24 +1,12 @@
 function ok = test_sced()
-%TEST_SCED  Tests of the SCED code.  Run from the folder holding the .m files:
-%       ok = test_sced
-%   1. MATLAB vs. reference values computed by an independent Python implementation on three
-%      fixed data sets (folder test/): weights, loss, gradient, Hessian, MLE, SCED fits (full and
-%      block), BIC tuning, Fine-Gray sandwich, relaxed-LASSO initial value, tie handling, the
-%      selective confidence intervals and p-values of SI_SCED, and the error-calibrated threshold
-%      of SCED_CALIB_THRESHOLD.
-%   2. Independent checks inside MATLAB: dense Fine-Gray loss with an explicit n x n IPCW weight
-%      matrix, Kaplan-Meier left limits, finite-difference gradient and Hessian, monotone
-%      descent of Q, KKT conditions at convergence.
-%   3. Smoke runs of SCED_SIM: the design of the paper (the PSH model, EBIC), the
-%      block-coordinate update, and the pseudo-true PSH value of the cause-specific design.
-%   Prints PASS/FAIL for every check; ok is true when everything passes.
+%TEST_SCED  Tests of the SCED code against reference values (folder test/) and internal checks.
+%   Prints PASS/FAIL for every check.
 
 here = fileparts(mfilename('fullpath'));
 tdir = fullfile(here, 'test');
 ref = jsondecode(fileread(fullfile(tdir, 'sced_testref.json')));
 nfail = 0;
 
-% ====================================================================== data set 1
 fprintf('\n== data set 1 (n = 200, p = 10, continuous times)\n');
 [X, D, I, Z] = read_data(fullfile(tdir, ref.data1.file));
 p = size(Z, 2);
@@ -53,7 +41,7 @@ nfail = nfail + check('initial value rule: p <= n1 -> unpenalized PSH', ui1 == 1
                       sprintf('p = %d, n1 = %d', p, F.n1));
 lam = log(F.n0); kap = r1.kappa; th = r1.gamma ^ (-2);
 nfail = nfail + check('lambda = log(n0)', abs(lam - r1.lam) < 1e-12, '');
-tight = struct('tol', 1e-12, 'kkt_tol', 1e-6);          % the algorithm itself, run to convergence
+tight = struct('tol', 1e-12, 'kkt_tol', 1e-6);
 [bf, inf_f] = sced_fit(Z, F, bmle, lam, kap, th, tight);
 nfail = nfail + check('SCED full update vs reference', maxd(bf, r1.fit_full) < 1e-6, ...
                       sprintf('max diff %.2e, iter %d (ref %d), KKT %.1e', maxd(bf, r1.fit_full), ...
@@ -64,7 +52,7 @@ blocks = make_blocks(p, 3);
 nfail = nfail + check('SCED block update vs reference', maxd(bb, r1.fit_block) < 1e-6, ...
                       sprintf('max diff %.2e, iter %d (ref %d)', maxd(bb, r1.fit_block), inf_b.iter, r1.fit_block_iter));
 nfail = nfail + check('full and block updates agree', maxd(bf, bb) < 1e-5, sprintf('%.2e', maxd(bf, bb)));
-[bd, inf_d] = sced_fit(Z, F, bmle, lam, kap, th);      % default: Algorithm 1 with eps = 1e-5
+[bd, inf_d] = sced_fit(Z, F, bmle, lam, kap, th);
 nfail = nfail + check('SCED default stopping rule (eps = 1e-5) vs reference', ...
                       maxd(bd, r1.fit_default) < 1e-8 && inf_d.iter == r1.fit_default_iter, ...
                       sprintf('max diff %.2e, iter %d (ref %d), distance to the converged fit %.1e', ...
@@ -79,7 +67,6 @@ end
 nfail = nfail + check('Q is non-increasing over single sweeps', all(diff(Qs) <= 1e-10), ...
                       sprintf('Q: %.6f -> %.6f', Qs(1), Qs(end)));
 
-% EBIC (xi = 1) tuning: criterion and model size at every grid point (kappa outer, gamma inner)
 [best, tpath] = sced_tune(Z, F, bmle, r1.tune_gamma_grid, r1.tune_kappa_grid);
 icm = [tpath.ic]';  dfm = [tpath.df]';
 okgrid = numel(icm) == numel(r1.tune_path_ic) && all(abs([tpath.gamma]' - r1.tune_path_gamma) < 1e-15) ...
@@ -92,7 +79,6 @@ nfail = nfail + check('EBIC tuning: selected pair and its coefficients', ...
                       best.ic <= min(r1.tune_path_ic) + 1e-9 && maxd(best.beta, r1.tune_path_beta(k, :)) < 1e-6, ...
                       sprintf('gamma %.4g, kappa %.3g (reference %.4g, %.3g; IC gap to runner-up %.1e)', ...
                               best.gamma, best.kappa, r1.tune_best_gamma, r1.tune_best_kappa, r1.tune_ic_gap));
-% sandwich on the support selected in the reference (refit here at the reference pair)
 kr = r1.tune_best_kappa; thr = r1.tune_best_gamma ^ (-2);
 bsel = sced_fit(Z, F, bmle, lam, kr, thr);
 S = find(bsel ~= 0);
@@ -106,8 +92,6 @@ Vo = fg_sandwich(Z(:, act), F, bo);
 nfail = nfail + check('Fine-Gray sandwich SE (oracle fit)', reld(sqrt(diag(Vo)), r1.oracle_se) < 1e-6, ...
                       sprintf('%.2e', reld(sqrt(diag(Vo)), r1.oracle_se)));
 
-% selective inference (SI_SCED) for a fixed SCED estimate with one false positive (kappa = 0.01):
-% (a) step parameters t = 1, every coefficient penalized; (b) unequal t and beta_1 unpenalized
 for v = {'si_a', 'si_b'}
     rv = r1.(v{1});
     o = si_sced(Z, F, r1.si_beta, lam, r1.si_kappa, rv.t, logical(rv.pen));
@@ -125,8 +109,6 @@ nfail = nfail + check('SCED fit and its step parameters satisfy the selection ev
                       osi.in_event && isequal(osi.S(:), find(r1.si_beta ~= 0)) && all(insi.t >= 1), ...
                       sprintf('support %s, t in [%g, %g]', mat2str(osi.S'), min(insi.t), max(insi.t)));
 
-% error-calibrated threshold (SCED_CALIB_THRESHOLD) with deterministic multipliers, and the first
-% sweep at this threshold, which removes exactly the coefficients with |b0_k| <= q at t = t0 = 1
 rc = r1.calib;
 Ec = sqrt(2) * sin(1 + 0.37 * (1:size(Z, 1))' + 1.91 * (1:rc.B));
 [kc, qc, ic] = sced_calib_threshold(Z, F, r1.mle(:), lam, rc.alpha, struct('E', Ec));
@@ -138,7 +120,6 @@ nfail = nfail + check('first sweep at the calibrated threshold: zero exactly whe
                       isequal(inc.supp1(:), abs(r1.mle(:)) > qc) && all(inc.t1 == 1), ...
                       sprintf('support %s, step %g', mat2str(find(inc.supp1)'), max(inc.t1)));
 
-% ====================================================================== data set 2 (ties)
 fprintf('\n== data set 2 (same data, times rounded: heavy ties)\n');
 r2 = ref.data2;
 [X2, D2, I2, Z2] = read_data(fullfile(tdir, r2.file));
@@ -154,7 +135,6 @@ V2 = fg_sandwich(Z2(:, act), F2, b(act));
 nfail = nfail + check('sandwich with ties vs reference', reld(sqrt(diag(V2)), r2.sandwich_se_fixed) < 1e-9, ...
                       sprintf('%.2e', reld(sqrt(diag(V2)), r2.sandwich_se_fixed)));
 
-% ====================================================================== data set 3 (p = 40)
 fprintf('\n== data set 3 (n = 200, p = 40: relaxed LASSO + block update)\n');
 r3 = ref.data3;
 [X3, D3, I3, Z3] = read_data(fullfile(tdir, r3.file));
@@ -162,9 +142,6 @@ F3 = fg_prepare(X3, D3, I3);
 [bl, mu] = psh_lasso(Z3, F3);
 nfail = nfail + check('relaxed-LASSO initial value vs reference', maxd(bl, r3.lasso_beta) < 1e-5 && reld(mu, r3.lasso_mu) < 1e-8, ...
                       sprintf('%.2e, support %s', maxd(bl, r3.lasso_beta), mat2str(find(bl ~= 0)')));
-% unpenalized covariates (Section 4): the default pen gives the same fit; with the first two
-% covariates unpenalized they are in the model and the result is the unpenalized PSH fit on its
-% support (zero gradient there)
 blp = psh_lasso(Z3, F3, [], [], [], [], [], [], true(size(Z3, 2), 1));
 pen3 = [false; false; true(size(Z3, 2) - 2, 1)];
 [blu, muu] = psh_lasso(Z3, F3, [], [], [], [], [], [], pen3);
@@ -183,12 +160,24 @@ nfail = nfail + check('SCED block fit (p = 40) vs reference', maxd(b3, r3.block_
                       sprintf('%.2e, iter %d (ref %d), support %s', maxd(b3, r3.block_fit), inf3.iter, ...
                               r3.block_fit_iter, mat2str(find(b3 ~= 0)')));
 
-% ====================================================================== smoke runs
 fprintf('\n== smoke runs\n');
+def = sced_default_cfg();
+R1 = sced_rule(def, 1);  R2 = sced_rule(def, 2);  R3 = sced_rule(def, 3);  R0 = sced_rule(def, 0);
+d1 = def;  d1.gamma_grid_lasso = [];
+R4 = sced_rule(d1, 2);
+[gu, ku] = sced_rule_union(def, [1 2 1]);
+nfail = nfail + check(['default rules (SCED_RULE): unpenalized start 4 x 5 pairs, xi = 0.75; relaxed ' ...
+                       'LASSO 6 x 5 pairs, xi = 0.75; one rule when gamma_grid_lasso is empty'], ...
+                      ~R1.lasso && numel(R1.gamma_grid) == 4 && numel(R1.kappa_grid) == 5 && R1.ebic_xi == 0.75 ...
+                      && R2.lasso && numel(R2.gamma_grid) == 6 && numel(R2.kappa_grid) == 5 ...
+                      && R2.ebic_xi == 0.75 && max(R2.kappa_grid) == 0.07 && abs(max(R2.gamma_grid) - 0.02) < 1e-12 ...
+                      && all(ismembertol(R1.gamma_grid, R2.gamma_grid, 1e-12)) && R3.lasso && ~R0.lasso ...
+                      && ~R4.lasso && R4.ebic_xi == 0.75 && isequal(gu, R2.gamma_grid) && isequal(ku, R2.kappa_grid), '');
 t = tic; o1 = sced_sim(struct('N', 3, 'verbose', false));
 nfail = nfail + check('sced_sim, paper design (N = 3, p = 10) runs', isequal(size(o1.beta_hat), [10 3]) ...
-                      && all(o1.converged) && strcmp(o1.cfg.model, 'psh') && o1.cfg.ebic_xi == 1 ...
-                      && isequal(o1.truth(:), o1.Beta(:)), ...
+                      && all(o1.converged) && strcmp(o1.cfg.model, 'psh') && o1.cfg.ebic_xi == 0.75 ...
+                      && isequal(o1.truth(:), o1.Beta(:)) && all(o1.init_used == 1) ...
+                      && ~any(o1.rule_lasso) && all(o1.ebic_xi_used == 0.75), ...
                       sprintf('%.1f s, Pcorr %.2f', toc(t), o1.table_model.Pcorr(1)));
 t = tic; o1 = sced_sim(struct('N', 2, 'model', 'csh', 'verbose', false));
 nfail = nfail + check('sced_sim, cause-specific design (N = 2, p = 10) runs', ...
@@ -200,21 +189,31 @@ nfail = nfail + check('cause-specific design: pseudo-true / beta in (1.1, 1.3), 
                       sprintf('ratio %.3f', ratio));
 t = tic; o2 = sced_sim(struct('N', 2, 'p', 60, 'schedule', 'block', 'init', 'lasso', 'maxit', 500, ...
                               'target_cr', 0.45, ...
-                              'verbose', false, 'ebic_xi_alt', [1 0.5]));
+                              'verbose', false, 'ebic_xi_alt', [0.75 0.5]));
 nfail = nfail + check('sced_sim, block update (N = 2, p = 60) runs', isequal(size(o2.beta_hat), [60 2]) ...
                       && all(o2.init_used == 2), ...
                       sprintf('%.1f s, sizes %s', toc(t), mat2str(sum(o2.beta_hat ~= 0, 1))));
-nfail = nfail + check('alternative xi on the same fits (xi = 1 equals the main fit)', ...
+okg = all(isnan(o2.gamma) | ismembertol(o2.gamma, R2.gamma_grid, 1e-9)) && ...
+      all(isnan(o2.kappa) | ismembertol(o2.kappa, R2.kappa_grid, 1e-9));
+nfail = nfail + check('relaxed-LASSO start: its rule (30 pairs, xi = 0.75)', ...
+                      all(o2.rule_lasso) && all(o2.ebic_xi_used == 0.75) && okg, ...
+                      sprintf('gamma %s, kappa %s', mat2str(o2.gamma, 3), mat2str(o2.kappa, 3)));
+nfail = nfail + check('alternative xi on the same fits (xi = 0.75 equals the main fit)', ...
                       isequal(size(o2.beta_alt), [60 2 2]) && isequal(o2.beta_alt(:, :, 1), o2.beta_hat) ...
                       && height(o2.table_model) == 4, ...
                       sprintf('sizes with xi = 0.5: %s', mat2str(sum(o2.beta_alt(:, :, 2) ~= 0, 1))));
+t = tic; o3 = sced_sim(struct('N', 2, 'p', 60, 'schedule', 'block', 'init', 'lasso', 'maxit', 500, ...
+                              'target_cr', 0.45, 'verbose', false, 'ebic_xi_alt', [], ...
+                              'gamma_grid_lasso', []));
+okg = all(isnan(o3.gamma) | ismembertol(o3.gamma, R1.gamma_grid, 1e-9));
+nfail = nfail + check('gamma_grid_lasso = []: the rule of the unpenalized start for every start', ...
+                      ~any(o3.rule_lasso) && all(o3.ebic_xi_used == 0.75) && okg, ...
+                      sprintf('%.1f s, gamma %s', toc(t), mat2str(o3.gamma, 3)));
 
 fprintf('\n%s: %d check(s) failed\n', ternary(nfail == 0, 'ALL PASSED', 'FAILED'), nfail);
 ok = (nfail == 0);
 end
 
-
-% ---------------------------------------------------------------------- helpers
 function nf = check(name, cond, detail)
 if cond
     fprintf('  PASS  %-55s %s\n', name, detail);
@@ -234,8 +233,7 @@ d = max(abs(a(:) - b(:)) ./ max(abs(b(:)), 1e-300));
 end
 
 function d = infd(a, b)
-% largest difference of two vectors that may hold infinite values (encoded as +-1e300 in the
-% reference file); Inf when the infinite entries differ
+% largest difference of two vectors that may hold infinite values
 a = dec_inf(a);  b = dec_inf(b);
 if numel(a) ~= numel(b) || ~isequal(isinf(a), isinf(b)) || ~isequal(a(isinf(a)), b(isinf(b)))
     d = Inf;
@@ -259,7 +257,7 @@ function [X, D, I, Z] = read_data(file)
 try
     M = readmatrix(file);
 catch
-    M = csvread(file); %#ok<CSVRD>
+    M = csvread(file);  %#ok<CSVRD>
 end
 X = M(:, 1); D = M(:, 2); I = M(:, 3); Z = M(:, 4:end);
 end

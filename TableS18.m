@@ -1,20 +1,8 @@
 function TableS18(mode)
-%TABLES18  Supplementary Table S18: how SCED, LSELO and GSELO arrive at their selected sets
-%   (Supplementary Section S3.13), in the 32 settings of Tables 1-2 (cells 13-44 of PAPER_CELLS;
-%   data from the PSH model; 200 replications).  All three start from the same initial value b0,
-%   the unpenalized PSH estimate (SCED_INIT).  Columns:
-%     First sweep   SCED (default rule): % of data sets in which the support after the first sweep
-%                   of Algorithm 1 at the selected (gamma, kappa) is the final support (RUN_SI_CELL)
-%     Top-k         % of data sets in which the selected set consists of the k covariates with the
-%                   largest |b0_j|, k the size of the selected set (k = 0 included), for SCED,
-%                   LSELO and GSELO (their runs of Tables 1-2)
-%     Pcorr         % of data sets in which the selected set is the true one (as in Tables 1-2)
+%TABLES18  Supplementary Table S18: how SCED, LSELO and GSELO arrive at their selected sets.
 %
 %   TableS18            writes output/tableS18_selection_course.tex and .csv
-%   TableS18('check')   the same code on 2 replications of a few settings (results/check)
-%
-%   Computation: RUN_SI_CELL (Table S17) and the competing methods of Tables 1-2
-%   (RUN_COMPETITORS_CELL), computed first if missing.
+%   TableS18('check')   the same on 2 replications of a few settings (results/check)
 if nargin < 1, mode = ''; end
 addpath(genpath(fullfile(fileparts(mfilename('fullpath')), 'matlab')));
 o = repro_setup(mode);
@@ -32,7 +20,7 @@ L = {'% Table S18. Support after the first sweep of SCED, and selected sets made
      '\midrule'};
 T = cell(0, 13);
 for ci = 1:2
-    L{end + 1} = sprintf('\\multicolumn{11}{l}{\\textit{Case %s}} \\\\', cases(ci)); %#ok<AGROW>
+    L{end + 1} = sprintf('\\multicolumn{11}{l}{\\textit{Case %s}} \\\\', cases(ci));  %#ok<AGROW>
     for n = [300 500]
         for p = [10 40]
             for rho = [0.25 0.5]
@@ -64,13 +52,13 @@ for ci = 1:2
                         v(3 + 2 * mi) = 100 * mean(all((Bm ~= 0) == act, 1));
                     end
                     L{end + 1} = sprintf('%d & %d & %.2f & %d & %s \\\\', n, p, rho, round(100 * cr), ...
-                        strjoin(fmt_row(v, ones(1, 7)), ' & ')); %#ok<AGROW>
-                    T(end + 1, :) = [{cases(ci), n, p, rho, round(100 * cr), id}, num2cell(v)]; %#ok<AGROW>
+                        strjoin(fmt_row(v, ones(1, 7)), ' & '));  %#ok<AGROW>
+                    T(end + 1, :) = [{cases(ci), n, p, rho, round(100 * cr), id}, num2cell(v)];  %#ok<AGROW>
                 end
             end
         end
     end
-    if ci == 1, L{end + 1} = '\addlinespace'; end %#ok<AGROW>
+    if ci == 1, L{end + 1} = '\addlinespace'; end  %#ok<AGROW>
 end
 L = [L, {'\bottomrule', '\end{tabular}'}];
 base = fullfile(o.out, 'tableS18_selection_course');
@@ -80,7 +68,6 @@ write_csv([base '.csv'], {'case', 'n', 'p', 'rho', 'cr', 'cell', 'sced_first_swe
                           'gselo_topk_pct', 'gselo_pcorr'}, T);
 fprintf('written %s.tex and .csv\n', base);
 end
-
 
 function y = topk(B, B0)
 % true for the columns whose nonzero set is the set of the k largest |B0|, k its size

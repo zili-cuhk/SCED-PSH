@@ -1,21 +1,13 @@
-function [beta, mu_best] = psh_lasso(Z, F, nlam, ratio, tol, maxit, relax, smax, pen, xi)
-%PSH_LASSO  Initial value for large p: LASSO-PSH path  l(beta) + mu*||beta||_1  computed by
-%   proximal gradient with backtracking and warm starts.
+function [beta, mu_best] = psh_lasso(Z, F, nlam, ratio, tol, maxit, relax, smax, pen, xi, pick)
+%PSH_LASSO  Relaxed LASSO-PSH initial value: LASSO path by proximal gradient, refit on each
+%   support, support chosen by BIC.
 %
-%   relax = true (default): for every mu the LASSO support S (|S| <= smax) is refitted without
-%   penalty (relaxed LASSO) and the mu minimizing IC = l(refit) + |S|*log(n)/n is returned with
-%   its REFITTED coefficients.  This matters for SCED: a coefficient can only end up sizeable if
-%   it starts sizeable (see SCED_FIT), and plain LASSO coefficients are strongly shrunk.
-%   relax = false: plain LASSO, IC evaluated at the LASSO coefficients.
-%   This IC is the usual BIC scale (-2 l_n/n + |S| log(n)/n), more liberal than SCED_IC, so that
-%   weak signals are kept in the initial value; the final model is chosen by SCED_TUNE.
-%   smax defaults to floor(n1/3), n1 = number of cause-1 events.
-%   pen (p x 1 logical, default all true): covariates with pen = false (e.g. clinical covariates
-%   in Section 4) are not penalized: the path starts from their unpenalized fit, they take plain
-%   gradient steps, they are in every refit, and S, smax and the IC count penalized covariates only.
-%   xi (optional): the support is chosen instead by the EBIC, IC = l(refit) + |S| (log(n) +
-%   2 xi log(q))/n, q = number of penalized covariates (used to study the initial value in the
-%   larger-dimensional settings); empty (default) = the BIC above.
+%   [beta, mu_best] = PSH_LASSO(Z, F, nlam, ratio, tol, maxit, relax, smax, pen, xi, pick)
+%     relax   refit on each support (default true)
+%     smax    largest support (default floor(n1/3))
+%     pen     p x 1 logical, false for unpenalized covariates
+%     xi      support chosen by the EBIC with this xi instead of the BIC (default [])
+%     pick    'ic' (default) or 'max' (the largest support with at most smax covariates)
 
 [n, p] = size(Z);
 if nargin < 3 || isempty(nlam),  nlam = 20; end
@@ -26,6 +18,8 @@ if nargin < 7 || isempty(relax), relax = true; end
 if nargin < 8 || isempty(smax),  smax = max(1, floor(F.n1 / 3)); end
 if nargin < 9 || isempty(pen),   pen = true(p, 1); end
 if nargin < 10, xi = []; end
+if nargin < 11 || isempty(pick), pick = 'ic'; end
+if ~any(strcmp(pick, {'ic', 'max'})), error('psh_lasso: pick must be ''ic'' or ''max''.'); end
 pen = logical(pen(:));
 U = find(~pen);
 
@@ -36,6 +30,7 @@ end
 [~, g] = fg_loss_grad(beta, Z, F);
 mus = max(abs(g(pen))) * logspace(0, log10(ratio), nlam);
 best_ic = inf; best_beta = beta; mu_best = mus(1);
+last_beta = []; last_mu = mus(1);
 t = 1;
 for mu = mus
     for k = 1:maxit
@@ -70,6 +65,7 @@ for mu = mus
     else
         cand = beta;
     end
+    last_beta = cand; last_mu = mu;
     if isempty(xi)
         ic = fg_core(Z * cand, F) + numel(S) * log(n) / n;
     else
@@ -80,4 +76,7 @@ for mu = mus
     end
 end
 beta = best_beta;
+if strcmp(pick, 'max') && ~isempty(last_beta)
+    beta = last_beta; mu_best = last_mu;
+end
 end

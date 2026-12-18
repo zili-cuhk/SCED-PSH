@@ -1,47 +1,19 @@
 function D = prepare_gse5479(data_dir, out_file)
-%PREPARE_GSE5479  Analysis data of Section 4 (GSE5479 bladder cancer data) from the public files.
+%PREPARE_GSE5479  Analysis data of Section 4 from the public GSE5479 files (README.md).
 %
-%   D = PREPARE_GSE5479(data_dir)            table with one row per patient
-%   D = PREPARE_GSE5479(data_dir, out_file)  also written as .csv
-%
-%   data_dir must contain
-%     GSE5479_Final_processed_data_1.txt and GSE5479_Final_processed_data_2.txt
-%         processed expression data of GEO series GSE5479 (1381 probes x 404 tumors), supplementary
-%         files of the series: https://ftp.ncbi.nlm.nih.gov/geo/series/GSE5nnn/GSE5479/suppl/
-%     Supplemental_file_1.xls
-%         clinical data with follow-up, supplementary file 1 of Dyrskjot et al. (2007), Clinical
-%         Cancer Research 13: 3545-3551 (the GEO series has no follow-up information); or its
-%         only sheet saved as tab-delimited text, Supplemental_file_1.txt, which is used when
-%         present (some MATLAB installations cannot read .xls files)
-%
-%   Analysis set, as in Dyrskjot et al. (2007) and the later analyses of these data: tumors used
-%   for training or validating the progression classifier, with known age.  Expression profiles
-%   are matched to the clinical records by sample name (tumor 1082-1 is named 1082-1_DK in GEO);
-%   a record whose name matches more than one expression profile is excluded (692-1: two
-%   different tumors carry this name in GEO).
-%   Event of interest (status 1): progression (to T1 or to T2+) or death from bladder cancer;
-%   competing event (status 2): death from another specific or an unknown cause without
-%   progression; censored (status 0) otherwise.
-%   time: progression-free survival time of Dyrskjot et al. (months); deaths without progression
-%   are dated there at the last clinic visit.  time_death: the same, with deaths without
-%   progression dated at the death (total follow-up), for the sensitivity analysis.
-%   Probes: the 1381 rows of the processed data without the features of platform GPL4060 that are
-%   not transcript probes, i.e. the blank spots SEQ1379-SEQ1390 (two rows each) and the LNA control
-%   probes SEQ1046-SEQ1061: 1341 probes.
-%   Columns: id, time, time_death, status, age, male, stage_T1 (reevaluated stage T1 vs Ta/Tis),
-%   grade_high (reevaluated WHO grade high vs low/PUNLMP), bcg_mmc (BCG and/or MMC instillation),
-%   country, and the 1341 probes (SEQ...).
+%   D = PREPARE_GSE5479(data_dir)
+%   D = PREPARE_GSE5479(data_dir, out_file)    also written as .csv
 if nargin < 2, out_file = ''; end
 [probe, X1, s1] = read_expr(fullfile(data_dir, 'GSE5479_Final_processed_data_1.txt'));
 [probe2, X2, s2] = read_expr(fullfile(data_dir, 'GSE5479_Final_processed_data_2.txt'));
 if ~isequal(probe, probe2)
     error('prepare_gse5479: the two expression files have different probes.');
 end
-X = [X1, X2];                                   % probes x tumors
+X = [X1, X2];
 sname = [s1, s2];
 if any(isnan(X(:))), error('prepare_gse5479: missing expression values.'); end
-nonbio = [arrayfun(@(k) sprintf('SEQ%d', k), 1046:1061, 'UniformOutput', false), ...   % LNA controls
-          arrayfun(@(k) sprintf('SEQ%d', k), 1379:1390, 'UniformOutput', false)];     % blank spots
+nonbio = [arrayfun(@(k) sprintf('SEQ%d', k), 1046:1061, 'UniformOutput', false), ...
+          arrayfun(@(k) sprintf('SEQ%d', k), 1379:1390, 'UniformOutput', false)];
 drop = ismember(probe, nonbio);
 X = X(~drop, :);
 probe = probe(~drop);
@@ -71,7 +43,7 @@ for k = 1:size(want, 1)
     ci.(want{k, 1}) = j;
 end
 R = C(2:end, :);
-R = R(~cellfun(@(c) isempty(txt(c)), R(:, ci.id)), :);      % drop empty rows
+R = R(~cellfun(@(c) isempty(txt(c)), R(:, ci.id)), :);
 id = cellfun(@txt, R(:, ci.id), 'UniformOutput', false);
 age = cellfun(@num, R(:, ci.age));
 prog = cellfun(@num, R(:, ci.prog));
@@ -127,7 +99,6 @@ if ~isempty(out_file)
 end
 end
 
-
 function [probe, X, names] = read_expr(file)
 % probes x tumors matrix of a GSE5479 processed-data file, with probe and tumor names
 fid = fopen(file, 'r');
@@ -143,7 +114,6 @@ if size(X, 1) ~= numel(probe) || size(X, 2) ~= numel(names)
 end
 end
 
-
 function C = read_tab(file)
 % cell array of the tab-delimited text file (one row per line, '' for empty fields)
 L = regexp(fileread(file), '\r?\n', 'split');
@@ -153,7 +123,6 @@ nc = max(cellfun(@numel, R));
 R = cellfun(@(r) [r, repmat({''}, 1, nc - numel(r))], R, 'UniformOutput', false);
 C = vertcat(R{:});
 end
-
 
 function s = txt(c)
 % cell content as trimmed text ('' for empty or missing; integers without decimals)
@@ -168,7 +137,6 @@ else
     s = strtrim(char(string(c)));
 end
 end
-
 
 function v = num(c)
 % cell content as a number (NaN for text, empty or missing)

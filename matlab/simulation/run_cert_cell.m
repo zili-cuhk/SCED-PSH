@@ -1,31 +1,9 @@
 function res = run_cert_cell(id, out_dir, N, fit_dir, kkt_dir)
-%RUN_CERT_CELL  Explicit ranges of gamma and kappa (Section 2.8 and Proposition 5 of the paper;
-%   used by the fit diagnostics of Supplementary Section S3.17, FITDIAGNOSTICS) in cell id of
-%   PAPER_CELLS (data from the PSH model), on the data sets of Tables 1-2 and of the larger
-%   dimensions.
+%RUN_CERT_CELL  Explicit ranges of gamma and kappa (Proposition 5) for the true active set in
+%   cell id.
 %
 %   res = RUN_CERT_CELL(id, out_dir, N, fit_dir)
 %   res = RUN_CERT_CELL(id, out_dir, N, fit_dir, kkt_dir)
-%
-%   For every replication the data set is regenerated from the seed of the cell, as in
-%   RUN_KKT_CELL, and SCED_CERTIFY computes, for the true active set S, the unpenalized refit on S,
-%   the quantities D, T, c, h, K of Proposition 5(a), and for every gamma of the candidate set of
-%   the default rule the window (klo, khi) of kappa for the common step parameter t >= t0 = 1 of
-%   Algorithm 1 and the upper end khi_curv for the curvature steps of the KKT-calibrated rule,
-%   together with the largest gamma gbar for which condition (W1) holds.  For kappa in the window,
-%   the SCED estimate on S is a strict local minimizer of (7) and a fixed point of (8).  The
-%   windows are compared with the pair (gamma, kappa) chosen by the default rule
-%   (fit_dir/<tag>_arrays.mat, RUN_SCED_CELL, which must exist) and with the pair of the
-%   KKT-calibrated rule with curvature steps (kkt_dir/<tag>_kkt.mat, RUN_KKT_CELL; default
-%   fit_dir/kkt; skipped when missing), and with the models these rules selected.
-%
-%   Saved: out_dir/<tag>_cert.mat with gams and kaps (the candidate set); per replication (1 x N):
-%   lam, D, T, c, h, K, gbar; per gamma (N x ng): r, rho, klo, khi, khi_curv; cert_grid
-%   (ng x nk x N: the pairs of the candidate set in the window, common step); the default rule:
-%   def_gamma, def_kappa, def_cert (its pair is in the window), def_exact (it selected exactly S)
-%   (1 x N); the KKT-calibrated rule: kkt_alphas, kkt_gamma, kkt_kappa, kkt_cert (its pair is in
-%   the window for curvature steps), kkt_exact (N x na); have_kkt; the design and check_cr (the
-%   censoring rates against those of the default fits: the data sets are the same).
 if nargin < 2 || isempty(out_dir), out_dir = fullfile(pwd, 'results', 'psh', 'cert'); end
 if nargin < 3 || isempty(N), N = 200; end
 if nargin < 4 || isempty(fit_dir), fit_dir = fullfile(pwd, 'results', 'psh'); end
@@ -61,8 +39,7 @@ Sigma = c.rho .^ abs(ix - ix');
 Rchol = chol(Sigma);
 tau = a.tau;
 act = sort(a.act(:));
-gams = cfg.gamma_grid;
-kaps = cfg.kappa_grid;
+[gams, kaps] = sced_rule_union(cfg, a.init_used(1:N));
 ng = numel(gams);
 nk = numel(kaps);
 fprintf('cell %d (psh): %s, explicit ranges of gamma and kappa, N = %d\n', id, c.tag, N);
@@ -71,12 +48,17 @@ lam = nan(1, N);  D = nan(1, N);  T = nan(1, N);  cc = nan(1, N);  h = nan(1, N)
 gbar = nan(1, N);
 r_ = nan(N, ng);  rho = nan(N, ng);  klo = nan(N, ng);  khi = nan(N, ng);  khi_curv = nan(N, ng);
 cert_grid = false(ng, nk, N);
+inrule = false(ng, nk, N);
+for r = 1:N
+    R = sced_rule(cfg, a.init_used(r));
+    inrule(:, :, r) = ismembertol(gams(:), R.gamma_grid, 1e-9) & ismembertol(kaps(:)', R.kappa_grid, 1e-9);
+end
 def_gamma = nan(1, N);  def_kappa = nan(1, N);  def_cert = false(1, N);  def_exact = false(1, N);
 kkt_gamma = nan(N, na);  kkt_kappa = nan(N, na);  kkt_cert = false(N, na);  kkt_exact = false(N, na);
 cr = zeros(1, N);
 stream = RandStream('mrg32k3a', 'Seed', id);
 prev = RandStream.setGlobalStream(stream);
-restore = onCleanup(@() RandStream.setGlobalStream(prev)); %#ok<NASGU>
+restore = onCleanup(@() RandStream.setGlobalStream(prev));  %#ok<NASGU>
 for r = 1:N
     stream.Substream = r;
     Z = randn(n, p) * Rchol;
@@ -91,7 +73,6 @@ for r = 1:N
     for ig = 1:ng
         cert_grid(ig, :, r) = kaps > o.klo(ig) & kaps < o.khi(ig);
     end
-    % the default rule
     def_gamma(r) = a.gamma(r);
     def_kappa(r) = a.kappa(r);
     ig = find(abs(gams - a.gamma(r)) <= 1e-9 * gams, 1);
@@ -99,7 +80,6 @@ for r = 1:N
         def_cert(r) = a.kappa(r) > o.klo(ig) && a.kappa(r) < o.khi(ig);
     end
     def_exact(r) = isequal(find(a.beta_hat(:, r) ~= 0), act);
-    % the KKT-calibrated rule with curvature steps
     if have_kkt
         for ia = 1:na
             kkt_gamma(r, ia) = d.kkt_gamma(r, ia);
@@ -121,7 +101,7 @@ fprintf('check: censoring rates against the default fits %.3g\n', check_cr);
 
 res = struct('gams', gams, 'kaps', kaps, 'lam', lam, 'D', D, 'T', T, 'c', cc, 'h', h, 'K', K, ...
              'gbar', gbar, 'r', r_, 'rho', rho, 'klo', klo, 'khi', khi, 'khi_curv', khi_curv, ...
-             'cert_grid', cert_grid, 'def_gamma', def_gamma, 'def_kappa', def_kappa, ...
+             'cert_grid', cert_grid, 'inrule', inrule, 'def_gamma', def_gamma, 'def_kappa', def_kappa, ...
              'def_cert', def_cert, 'def_exact', def_exact, 'kkt_alphas', kkt_alphas, ...
              'kkt_gamma', kkt_gamma, 'kkt_kappa', kkt_kappa, 'kkt_cert', kkt_cert, ...
              'kkt_exact', kkt_exact, 'have_kkt', have_kkt, 'Beta', Beta, 'act', act, 'tau', tau, ...

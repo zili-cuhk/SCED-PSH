@@ -1,13 +1,8 @@
 function Table2(mode)
-%TABLE2  Table 2 of the paper: selection results for the PSH model in Case B (as Table 1, with
-%   the stronger signal).
+%TABLE2  Table 2: selection results for the PSH model, Case B.
 %
 %   Table2            writes output/table2_selection_caseB.tex and .csv
-%   Table2('check')   the same code on 2 replications of a few settings (results/check)
-%
-%   Computation: SCED with its default rule (RUN_SCED_CELL; REPRO_SETUP) and the eight competing
-%   methods in the 16 settings of Case B (cells 17-20, 25-28, 33-36, 41-44 of PAPER_CELLS);
-%   about 40 minutes from scratch on one core.
+%   Table2('check')   the same on 2 replications of a few settings (results/check)
 if nargin < 1, mode = ''; end
 addpath(genpath(fullfile(fileparts(mfilename('fullpath')), 'matlab')));
 o = repro_setup(mode);

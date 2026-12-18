@@ -1,21 +1,13 @@
 function Figure2(mode)
-%FIGURE2  Figure 2 of the paper: the SCED penalty and other penalties (lambda = 1 unless stated):
-%     SCED    psi_{gamma,kappa}(|b|) of eq. (5), gamma = 0.003, kappa = 1
-%     GSELO   1 - exp(-theta b^2), theta = 1e3
-%     SELO    log((2|b| + tau) / (|b| + tau)) / log(2), tau = 0.01
-%     L0      I(b ~= 0)
-%     MIC     tanh(a |b|^r), r = 2, a = 210
-%     MCP     gamma = 1.01, lambda = sqrt(2 / gamma)
-%     LASSO   |b|
-%     SCAD    lambda = 0.64, a = 3.7
+%FIGURE2  Figure 2: the SCED penalty and the penalties of the competing methods.
 %
-%   Figure2            writes output/figure2_penalties.pdf (no computation, seconds)
+%   Figure2            writes output/figure2_penalties.pdf
 %   Figure2('check')   writes it to results/check/output
 if nargin < 1, mode = ''; end
 addpath(genpath(fullfile(fileparts(mfilename('fullpath')), 'matlab')));
 o = repro_setup(mode);
 
-u = unique([linspace(0, 2, 1001), logspace(-5, log10(2), 600)]);   % |b|, dense near 0
+u = unique([linspace(0, 2, 1001), logspace(-5, log10(2), 600)]);
 b = [-fliplr(u(2:end)), u];
 x = abs(b);
 nz = double(b ~= 0);
@@ -43,7 +35,7 @@ h = gobjects(size(P, 1), 1);
 for k = 1:size(P, 1)
     y = P{k, 2};
     if strcmp(P{k, 1}, 'L_0')
-        y(b == 0) = NaN;                             % drawn as the line at 1 and the point (0, 0)
+        y(b == 0) = NaN;
         plot(ax, 0, 0, 'o', 'MarkerSize', 3.5, 'MarkerEdgeColor', P{k, 4}, 'MarkerFaceColor', P{k, 4});
     end
     h(k) = plot(ax, b, y, P{k, 3}, 'Color', P{k, 4}, 'LineWidth', P{k, 5});

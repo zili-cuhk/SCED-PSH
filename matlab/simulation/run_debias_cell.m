@@ -1,18 +1,7 @@
 function res = run_debias_cell(id, out_dir, N, fit_dir)
-%RUN_DEBIAS_CELL  Debiased confidence intervals of Hou, Bradic and Xu (2019) for every coefficient
-%   (HBX_DEBIAS) in cell id of PAPER_CELLS (data from the PSH model), on the data sets of Tables 1-2
-%   (Supplementary Section S3.15 and Table S21).
+%RUN_DEBIAS_CELL  Debiased intervals of Hou, Bradic and Xu (2019) in cell id (Table S21).
 %
 %   res = RUN_DEBIAS_CELL(id, out_dir, N, fit_dir)
-%
-%   For every replication the data set is regenerated from the seed of the cell, as in
-%   RUN_SI_CELL, and checked against the censoring rate saved by RUN_SCED_CELL (fit_dir/
-%   <tag>_arrays.mat, which must exist).  The 10 cross-validation folds of both tuning parameters of
-%   HBX_DEBIAS are the same, drawn from a private stream (mrg32k3a, seed id + 5e6, substream r):
-%   mod(randperm(n), 10) + 1.
-%
-%   Saved: out_dir/<tag>_debias.mat with the arrays b, se, lo, hi, b_lasso, lam_node (p x N),
-%   mu and time (1 x N), the folds' stream, the design and the check check_cr.
 if nargin < 2 || isempty(out_dir), out_dir = fullfile(pwd, 'results', 'psh', 'debias'); end
 if nargin < 3 || isempty(N), N = 200; end
 if nargin < 4 || isempty(fit_dir), fit_dir = fullfile(pwd, 'results', 'psh'); end
@@ -40,7 +29,7 @@ lamn = nan(p, N);  mu = nan(1, N);  tm = nan(1, N);  cr = zeros(1, N);
 fstream = RandStream('mrg32k3a', 'Seed', id + 5e6);
 stream = RandStream('mrg32k3a', 'Seed', id);
 prev = RandStream.setGlobalStream(stream);
-restore = onCleanup(@() RandStream.setGlobalStream(prev)); %#ok<NASGU>
+restore = onCleanup(@() RandStream.setGlobalStream(prev));  %#ok<NASGU>
 for r = 1:N
     stream.Substream = r;
     Z = randn(n, p) * Rchol;

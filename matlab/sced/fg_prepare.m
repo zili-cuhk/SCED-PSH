@@ -1,41 +1,56 @@
-function F = fg_prepare(X, Delta, Iota)
-%FG_PREPARE  Sorting and IPCW structures for O(n p) Fine-Gray computations.
+function F = fg_prepare(X, Delta, Iota, strata)
+%FG_PREPARE  Sorting and IPCW structures for the Fine-Gray loss.
 %
 %   F = FG_PREPARE(X, Delta, Iota)
-%     X     : n x 1 observed times, X = min(T, C)
-%     Delta : n x 1, 1 = failure of any cause, 0 = censored
-%     Iota  : n x 1 failure cause; 1 = cause of interest, any other value = competing cause
-%             (ignored when Delta = 0)
-%
-%   Risk set of the PSH model at time t (Fine and Gray, 1999):
-%     subjects with X_j >= t                      -> weight 1
-%     subjects with a competing event at X_j < t  -> weight G(t-)/G(X_j-)
-%   where G is the Kaplan-Meier estimate of the censoring survival function, evaluated as a
-%   left limit, G(t-) = P(C >= t), as in cmprsk::crr.  Only observed data (X, Delta, Iota) are
-%   used, so the same code runs on real data.  Tied times are handled by grouping.
+%   F = FG_PREPARE(X, Delta, Iota, strata)
+%     X       n x 1 observed times
+%     Delta   n x 1, 1 = failure of any cause, 0 = censored
+%     Iota    n x 1 cause; 1 = cause of interest, any other value = competing cause
+%     strata  n x 1 labels of censoring strata (optional): Kaplan-Meier estimate of the
+%             censoring distribution within each stratum, as cengroup of cmprsk::crr
 
 X = X(:); Delta = Delta(:); Iota = Iota(:);
 n = numel(X);
-[ux, ~, g] = unique(X);                 % ux ascending; g(i) = time group of subject i
+if nargin < 4 || isempty(strata)
+    s = ones(n, 1);
+else
+    if numel(strata) ~= n
+        error('fg_prepare:strata', 'strata must have one label per subject.');
+    end
+    if isnumeric(strata) && any(isnan(strata(:)))
+        error('fg_prepare:strata', 'strata must not be missing.');
+    end
+    [~, ~, s] = unique(strata(:));
+    s = s(:);
+end
+L = max(s);
+[ux, ~, g] = unique(X);
 K = numel(ux);
-M = sparse(g, (1:n)', 1, K, n);         % K x n group-indicator matrix
+M = sparse(g, (1:n)', 1, K, n);
 
-ev   = (Delta == 1) & (Iota == 1);      % cause-1 events
-comp = (Delta == 1) & (Iota ~= 1);      % competing events
+ev   = (Delta == 1) & (Iota == 1);
+comp = (Delta == 1) & (Iota ~= 1);
 cens = (Delta == 0);
 
-nk     = full(M * ones(n, 1));
-atrisk = flipud(cumsum(flipud(nk)));    % #{X >= ux(k)}
-dC     = full(M * double(cens));        % number censored at ux(k)
-Gright = cumprod(1 - dC ./ atrisk);     % P(C >  ux(k))
-Gleft  = [1; Gright(1:end-1)];          % P(C >= ux(k)) = G(ux(k)-)
+nk     = accumarray([g, s], 1, [K, L]);
+atrisk = flipud(cumsum(flipud(nk), 1));
+dC     = accumarray([g(cens), s(cens)], 1, [K, L]);
+h      = zeros(K, L);
+pos    = atrisk > 0;
+h(pos) = dC(pos) ./ atrisk(pos);
+Gright = cumprod(1 - h, 1);
+Gleft  = [ones(1, L); Gright(1:end-1, :)];
 
-icomp = zeros(n, 1);                    % 1/G(X_j-) for competing events, 0 otherwise
-icomp(comp) = 1 ./ max(Gleft(g(comp)), realmin);
-cnt = full(M * double(ev));             % number of cause-1 events at ux(k)
+gs = g + K * (s - 1);
+icomp = zeros(n, 1);
+icomp(comp) = 1 ./ max(Gleft(gs(comp)), realmin);
+icompS = zeros(n, L);
+icompS((1:n)' + n * (s - 1)) = icomp;
+cnt = full(M * double(ev));
 
 F = struct('n', n, 'K', K, 'g', g, 'M', M, 'ux', ux, ...
     'ev', ev, 'comp', comp, 'cens', cens, ...
     'Gleft', Gleft, 'icomp', icomp, 'cnt', cnt, 'atrisk', atrisk, 'dC', dC, ...
-    'n0', sum(Delta), 'n1', sum(ev), 'gev', g(ev));
+    'n0', sum(Delta), 'n1', sum(ev), 'gev', g(ev), ...
+    'L', L, 'strata', s, 'gs', gs, 'icompS', icompS);
 end

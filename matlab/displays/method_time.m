@@ -1,5 +1,5 @@
 function t = method_time(C, k, m, res_dir)
-%METHOD_TIME  Computing time per data set (1 x N, seconds) of method m in cell k ([] if absent).
+%METHOD_TIME  Computing time per data set (1 x N) of method m in cell k ([] if absent).
 t = [];
 if strcmp(m, 'SCED')
     if isfield(C(k).a, 'fit_time'), t = C(k).a.fit_time; end

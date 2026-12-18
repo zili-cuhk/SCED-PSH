@@ -1,15 +1,5 @@
 function T = fixedR_summary(c)
-%FIXEDR_SUMMARY  Summary of the fixed-tuning study, one row per (n, p, gamma) per batch
-%   (FIXEDR_ROWS): c.out/fixedR_summary.csv (all quantities) and c.out/fixedR_table.tex, a LaTeX
-%   table in two panels with one row per (n, p, gamma) and batch:
-%   (a) selection events: R, U, n11, n10, n01, n00, P(B), P(E), the joint discrepancy n10/M, the
-%       miss rate given B n10/(n10 + n11) and the reverse discrepancy n01/M;
-%   (b) intervals for beta_{1,3} = 0: for the refit interval (on B) and the output interval (on E)
-%       the number of events, the valid count m and the coverage of 0 with its Monte Carlo
-%       standard error (dagger: 0 < m < c.mmin; NA: m = 0), and on B and E with both intervals
-%       valid the paired counts (both cover, refit only, output only, neither).
-%   NA for a zero denominator.  Batches are reported separately.  Valid as in Section S3.18: the
-%   statistic in its event and truncation region, finite ordered endpoints (FIXEDR_REP).
+%FIXEDR_SUMMARY  output/fixedR/fixedR_summary.csv and fixedR_table.tex.
 K = size(c.settings, 1);
 T = {};
 hdr = {};
@@ -20,7 +10,7 @@ for b = 1:2
         if exist(f, 'file') ~= 2, continue; end
         d = load(f);
         [rows, hdr] = fixedR_rows(d, b);
-        T = [T; rows]; %#ok<AGROW>
+        T = [T; rows];  %#ok<AGROW>
     end
 end
 if isempty(T)
@@ -39,7 +29,7 @@ for i = 1:size(T, 1)
         v('n', i), v('p', i), 1e3 * v('gamma', i), v('batch', i), v('R', i), v('U', i), ...
         v('n11', i), v('n10', i), v('n01', i), v('n00', i), fr(v('P_B', i)), fr(v('P_E', i)), ...
         fr(v('joint_discrepancy_n10_M', i)), fr(v('miss_rate_given_B', i)), ...
-        fr(v('reverse_discrepancy_n01_M', i))); %#ok<AGROW>
+        fr(v('reverse_discrepancy_n01_M', i)));  %#ok<AGROW>
 end
 A = [A, {'\bottomrule', '\end{tabular}', '', '\medskip', ''}];
 P = {'% Panel (b): intervals for beta_{1,3} = 0.  m: valid intervals (statistic in its event and', ...
@@ -58,7 +48,7 @@ for i = 1:size(T, 1)
         v('output_events', i), v('output_m', i), ...
         fc(v('output_coverage', i), v('output_mcse', i), v('output_m', i), c.mmin), ...
         v('BE_paired_m', i), v('BE_both_cover', i), v('BE_refit_only_covers', i), ...
-        v('BE_output_only_covers', i), v('BE_neither_covers', i)); %#ok<AGROW>
+        v('BE_output_only_covers', i), v('BE_neither_covers', i));  %#ok<AGROW>
 end
 P = [P, {'\bottomrule', ...
      sprintf('\\multicolumn{15}{l}{\\footnotesize $^\\dagger$ $0 < m < %d$; NA: $m = 0$.} \\\\', c.mmin), ...
@@ -70,11 +60,9 @@ fclose(fid);
 fprintf('written %s and fixedR_table.tex (%d rows)\n', fullfile(c.out, 'fixedR_summary.csv'), size(T, 1));
 end
 
-
 function s = fr(x)
 if isnan(x), s = 'NA'; else, s = sprintf('%.3f', x); end
 end
-
 
 function s = fc(x, se, m, mmin)
 % coverage (s.e.), with a dagger when 0 < m < mmin; NA when m = 0

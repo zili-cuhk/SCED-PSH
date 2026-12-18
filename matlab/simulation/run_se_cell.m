@@ -1,23 +1,7 @@
 function res = run_se_cell(id, out_dir, N, main_dir)
-%RUN_SE_CELL  Three sandwich standard errors for the SCED estimates of cell id of PAPER_CELLS
-%   (Supplementary Section S3.10, Table S14; data from the PSH model).  For the SCED fits of
-%   Tables 1-3 (main_dir/<tag>_arrays.mat, which must exist: RUN_SCED_CELL with the default rule,
-%   or RUN_MAIN_CELL with SCED_RULE=tuned), and the selected set S of each replication,
-%   all with the IPCW correction of Fine and Gray (FG_SANDWICH):
-%     'lqa'    A = Hessian + lambda diag{psi'(|b_j|)/|b_j|}: curvature of the local quadratic
-%              approximation (the standard errors of Table 3; recomputed and checked)
-%     'ee'     A = Hessian + lambda diag{psi''(|b_j|)}: Jacobian of the penalized estimating
-%              equation (NaN where the variance is not positive)
-%     'refit'  unpenalized PSH fit on S (PSH_NEWTON) and its Fine-Gray sandwich
-%   The data sets are regenerated from the seed of the cell, as in RUN_SCED_CELL, and the
-%   censoring rates are checked against the saved ones.
+%RUN_SE_CELL  Three sandwich standard errors for the SCED estimates of cell id (Table S14).
 %
 %   res = RUN_SE_CELL(id, out_dir, N, main_dir)
-%
-%   Saved: out_dir/<tag>_se.mat with beta_hat (the SCED estimates), se_lqa, se_ee, se_refit and
-%   beta_refit (p x N; NaN where not selected), truth, act, the design, and the checks
-%   check_se (largest difference between se_lqa and the saved standard errors) and check_cr
-%   (largest difference of the censoring rates).
 if nargin < 2 || isempty(out_dir), out_dir = fullfile(pwd, 'results', 'psh', 'se'); end
 if nargin < 3 || isempty(N), N = 200; end
 if nargin < 4 || isempty(main_dir), main_dir = fullfile(pwd, 'results', 'psh', 'main'); end
@@ -45,7 +29,7 @@ Sl = nan(p, N);  Se = nan(p, N);  Sr = nan(p, N);  Br = nan(p, N);
 cr = zeros(1, N);
 stream = RandStream('mrg32k3a', 'Seed', id);
 prev = RandStream.setGlobalStream(stream);
-restore = onCleanup(@() RandStream.setGlobalStream(prev)); %#ok<NASGU>
+restore = onCleanup(@() RandStream.setGlobalStream(prev));  %#ok<NASGU>
 for r = 1:N
     stream.Substream = r;
     Z = randn(n, p) * Rchol;

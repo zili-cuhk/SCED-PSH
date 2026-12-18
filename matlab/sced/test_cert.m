@@ -1,30 +1,15 @@
 function ok = test_cert()
-%TEST_CERT  Tests of SCED_CERTIFY, the explicit ranges of gamma and kappa of Proposition 5 of the
-%   paper.
-%   1. MATLAB vs reference values computed by an independent Python implementation (folder test/,
-%      cert_testref.json) on data set 4 of TEST_KKT (n = 120, p = 60) and data set 1 of TEST_SCED
-%      (p = 10), with the model S = {1, 2, 6}: the refit on S, the quantities D, T, c, h, K and the
-%      curvatures on S, and for the four values of gamma of the candidate set the radius r, the
-%      shrinkage bound rho and the window (klo, khi) of kappa (also for curvature steps), and the
-%      largest gamma gbar.
-%   2. Internal checks of Proposition 5(a): the bounds of Lemma A1(e) on psi' and psi''; the ratio
-%      bound of Lemma A8 on the Hessian of the loss; at kappa in the middle of the window, the
-%      stationary point of the objective restricted to S (Newton) is within rho of the refit,
-%      every coefficient outside S meets its zero condition strictly, the coefficients of S exceed
-%      the threshold, and SCED_FIT started there (common step) returns it; on data set 1, the same
-%      for SCED_FIT_CURV (curvature steps) at kappa in the middle of its window.
-%   Prints PASS/FAIL for every check; ok is true when everything passes.
+%TEST_CERT  Tests of SCED_CERTIFY.  Prints PASS/FAIL for every check.
 here = fileparts(mfilename('fullpath'));
 tdir = fullfile(here, 'test');
 ref = jsondecode(fileread(fullfile(tdir, 'cert_testref.json')));
 gams = ref.gams(:)';
 nfail = 0;
 
-% ---------------------------------------------------------------------- Lemma A1(e)
 u = logspace(-7, 1, 400)';
 worst = 0;
 for gm = [1e-4 5e-4 4.57e-3 0.05 0.5]
-    for kc = [0 0.3 0.9 0.999]                 % kappa*gamma
+    for kc = [0 0.3 0.9 0.999]
         kap = kc / gm;
         th = gm ^ (-2);
         b1 = (2 * gm ^ 2 ./ u .^ 3) .* (1 + gm ./ (2 * u));
@@ -64,13 +49,12 @@ for key = {'data4', 'data1'}
         nfail = nfail + check('SCED_CERTIFY', false, err.message);
         continue;
     end
-    % Lemma A8: Hessian ratio at the refit and a nearby point
     try
         dirn = zeros(p, 1);
         dirn(S) = 0.05 * sin((1:numel(S))' + 0.3);
         M = max(abs(Z * dirn));
-        A = [S; setdiff((1:6)', S)];            % a principal submatrix (the full Hessian is
-        [~, ~, H0] = fg_hess(o.b(A), Z(:, A), F);   % singular when p exceeds n1)
+        A = [S; setdiff((1:6)', S)];
+        [~, ~, H0] = fg_hess(o.b(A), Z(:, A), F);
         [~, ~, H1] = fg_hess(o.b(A) + dirn(A), Z(:, A), F);
         L0 = chol((H0 + H0') / 2, 'lower');
         G = L0 \ ((H1 + H1') / 2) / L0';
@@ -82,7 +66,6 @@ for key = {'data4', 'data1'}
     catch err
         nfail = nfail + check('Hessian ratio bound', false, err.message);
     end
-    % Proposition 5(a) at kappa in the middle of the window of the second gamma
     try
         ig = R.ig_mid;
         kap = (o.klo(ig) + o.khi(ig)) / 2;
@@ -119,8 +102,6 @@ fprintf('\n%s: %d check(s) failed\n', ternary(nfail == 0, 'ALL PASSED', 'FAILED'
 ok = (nfail == 0);
 end
 
-
-% ---------------------------------------------------------------------- helpers
 function b = oracle_sced(Z, F, S, b0, lam, kap, gm)
 % stationary point of the SCED objective restricted to S near b0 (Newton steps)
 th = gm ^ (-2);
@@ -161,7 +142,7 @@ function [X, D, I, Z] = read_data(file)
 try
     M = readmatrix(file);
 catch
-    M = csvread(file); %#ok<CSVRD>
+    M = csvread(file);  %#ok<CSVRD>
 end
 X = M(:, 1); D = M(:, 2); I = M(:, 3); Z = M(:, 4:end);
 end

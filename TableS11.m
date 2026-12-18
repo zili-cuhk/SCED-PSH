@@ -1,20 +1,8 @@
 function TableS11(mode)
-%TABLES11  Supplementary Table S11: selection results with data from cause-specific hazards
-%   (Supplementary Section S3.7), for which the PSH model is only a working model: SCED and the
-%   eight competing methods in Cases A and B with rho = 0.25 and censoring rate 45% (n = 300, 500;
-%   p = 10, 40; 200 replications): Pcorr (%), MSE, FP, FN and Size, as in Tables 1-2.  The event
-%   times are generated from the cause-specific hazards exp(beta_k' Z), k = 1, 2 (design 'csh' of
-%   REPRO_SETUP); MSE is computed with respect to the pseudo-true PSH coefficients (PSEUDO_TRUE).
-%   SCED uses its default rule (RUN_SCED_CELL; with SCED_RULE=tuned, the rule chosen for the same
-%   setting on the PSH pre-test data, RUN_MAIN_CELL), not tuned to these data; the competing methods
-%   are applied as in Tables 1-2.
+%TABLES11  Supplementary Table S11: selection results with data from cause-specific hazards.
 %
 %   TableS11            writes output/tableS11_selection_csh.tex and .csv
-%   TableS11('check')   the same code on 2 replications of a few settings (results/check)
-%
-%   Computation: SCED (RUN_SCED_CELL) and the competing methods (RUN_COMPETITORS_CELL) in the 8
-%   settings (cells 14, 18, 22, 26, 30, 34, 38, 42 of PAPER_CELLS), saved in results/csh; about 15
-%   minutes from scratch on one core.
+%   TableS11('check')   the same on 2 replications of a few settings (results/check)
 if nargin < 1, mode = ''; end
 addpath(genpath(fullfile(fileparts(mfilename('fullpath')), 'matlab')));
 o = repro_setup(mode, 'csh');
@@ -50,10 +38,10 @@ for b = 1:size(blocks, 1)
         if ~have, continue; end
         if first, lab = sprintf('$(%d, %d)$', n, p); first = false; else, lab = ''; end
         L{end + 1} = sprintf('%s & %s & %s \\\\', lab, methods{mi}, strjoin([ ...
-            fmt_row(vals(1, :), [2 4 3 3 3]), fmt_row(vals(2, :), [2 4 3 3 3])], ' & ')); %#ok<AGROW>
-        T(end + 1, :) = [{n, p, methods{mi}}, num2cell(vals(1, :)), num2cell(vals(2, :))]; %#ok<AGROW>
+            fmt_row(vals(1, :), [2 4 3 3 3]), fmt_row(vals(2, :), [2 4 3 3 3])], ' & '));  %#ok<AGROW>
+        T(end + 1, :) = [{n, p, methods{mi}}, num2cell(vals(1, :)), num2cell(vals(2, :))];  %#ok<AGROW>
     end
-    if ~first, L{end + 1} = '\addlinespace'; end %#ok<AGROW>
+    if ~first, L{end + 1} = '\addlinespace'; end  %#ok<AGROW>
 end
 if strcmp(L{end}, '\addlinespace'), L(end) = []; end
 L = [L, {'\bottomrule', '\end{tabular}'}];

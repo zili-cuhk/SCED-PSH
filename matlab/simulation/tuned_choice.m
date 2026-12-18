@@ -1,22 +1,8 @@
 function [rule, T] = tuned_choice(R, FP, FN)
-%TUNED_CHOICE  The tuning rule of one method chosen on the pre-test data of one setting
-%   (Supplementary Section S3.11, Table S15); the same choice is made for every method.
+%TUNED_CHOICE  The tuning rule of one method chosen on the pre-test data of one setting: largest
+%   Pcorr, then smaller FP + FN, then the rule closest to the method's own.
 %
 %   [rule, T] = TUNED_CHOICE(R, FP, FN)
-%     R       the method's rules (TUNING_GRID): H values of its constant x 6 criteria
-%     FP, FN  H x 6 x N arrays: false positives and false negatives of the model selected by
-%             each rule on each of the N pre-test data sets (NaN: no model, counted as incorrect)
-%
-%   The chosen rule has the largest Pcorr, the percentage of pre-test data sets on which the
-%   selected model is the true one.  Ties are broken by the smaller mean FP + FN and then by the
-%   rule closest to the method's own rule (for a competing method its rule of Section 3.1, for SCED
-%   the default rule kappa <= 0.07, EBIC with xi = 1; distance |h - h_def| + |c - c_def| between
-%   positions in TUNING_GRID).
-%
-%   rule : h, c (positions), value (of the constant), xi (of the criterion; NaN = (9)), label,
-%          default (true for the rule of Tables 1-2), Pcorr, FP, FN (on the pre-test data), N
-%   T    : struct array over the H x 6 rules, constant varying fastest: h, c, value, xi, label,
-%          default, Pcorr, FP, FN
 H = numel(R.h);
 C = numel(R.xi);
 if size(FP, 1) ~= H || size(FP, 2) ~= C || ~isequal(size(FP), size(FN))
@@ -24,7 +10,7 @@ if size(FP, 1) ~= H || size(FP, 2) ~= C || ~isequal(size(FP), size(FN))
 end
 N = size(FP, 3);
 ok = FP == 0 & FN == 0;
-pc = 100 * mean(ok, 3);                               % H x C
+pc = 100 * mean(ok, 3);
 err = FP + FN;
 me = mean(err, 3, 'omitnan');
 mfp = mean(FP, 3, 'omitnan');

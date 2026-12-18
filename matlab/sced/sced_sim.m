@@ -1,21 +1,9 @@
 function out = sced_sim(cfg)
-%SCED_SIM  Monte Carlo study of SCED for the proportional subdistribution hazards (PSH) model.
+%SCED_SIM  Monte Carlo study of SCED for the PSH model.
 %
-%   out = SCED_SIM(cfg)    fields missing from cfg take the values of SCED_DEFAULT_CFG.
-%
-%   Each replication: generate (Z, X, Delta, Iota) -> FG_PREPARE -> initial value from the SAME
-%   data (SCED_INIT: PSH_NEWTON or PSH_LASSO) -> SCED_TUNE over the (gamma, kappa) grid with EBIC ->
-%   Fine-Gray sandwich on the selected set -> oracle PSH fit on the true support (benchmark).
-%   Replication r uses substream r of an 'mrg32k3a' stream seeded by cfg.seed (cfg.substreams:
-%   other substreams), so replications are independent and every one can be re-run on its own.
-%   No auxiliary data are used.  cfg.keep_path = true also returns the criterion value, loss, FP,
-%   FN and size of every grid point (out.path_*; pilot study).
-%
-%   out.table_model : Pcorr, MSE = (b - b0)' Sigma (b - b0), FP, FN, Size (+ Monte Carlo s.e.);
-%                     one extra row per value in cfg.ebic_xi_alt (same fits, EBIC with that xi)
-%   out.table_coef  : BIAS, SE, ASE, CP (given selection), selection frequency, oracle columns
-%   For model = 'csh' every accuracy measure is computed against the pseudo-true PSH value;
-%   for model = 'psh' (the default) it is the true coefficient vector.
+%   out = SCED_SIM(cfg)    missing fields of cfg take the values of SCED_DEFAULT_CFG
+%     out.table_model   Pcorr, MSE, FP, FN, Size
+%     out.table_coef    BIAS, SE, ASE, CP, selection frequency
 
 if nargin < 1, cfg = struct(); end
 cfg = fill_defaults(cfg, sced_default_cfg());
@@ -24,7 +12,6 @@ subs = cfg.substreams(:)';
 if isempty(subs), subs = 1:N; end
 N = numel(subs);
 
-% ------------------------------------------------------------------ design
 if isempty(cfg.Beta)
     switch lower(cfg.signal)
         case 'weak',   amp = 0.5;
@@ -59,24 +46,29 @@ end
 fitopt = struct('blocks', {blocks}, 't0', cfg.t0, 'tol', cfg.tol, ...
                 'kkt_tol', cfg.kkt_tol, 'maxit', cfg.maxit);
 
-% ------------------------------------------------------------------ storage
 B = zeros(p, N);  SE = nan(p, N);  Binit = zeros(p, N);
 Bor = zeros(p, N);  SEor = nan(p, N);
 gam = nan(1, N); kap = nan(1, N); iters = zeros(1, N); conv = false(1, N); kkt = nan(1, N);
 cr = zeros(1, N); runtime = zeros(1, N); fit_time = zeros(1, N); init_used = zeros(1, N);
 xalt = cfg.ebic_xi_alt(:)';
 nalt = numel(xalt);
-Balt = zeros(p, N, nalt);              % selections by the alternative criteria
+Balt = zeros(p, N, nalt);
 G = numel(cfg.gamma_grid) * numel(cfg.kappa_grid);
-if cfg.keep_path                       % every grid point: criterion, loss, FP, FN, size
+two_rules = ~isempty(cfg.gamma_grid_lasso) && ~(isequal(cfg.gamma_grid_lasso, cfg.gamma_grid) && ...
+            isequal(cfg.kappa_grid_lasso, cfg.kappa_grid) && cfg.ebic_xi_lasso == cfg.ebic_xi);
+if cfg.keep_path && two_rules
+    error('sced_sim:keepPath', ['cfg.keep_path needs one candidate set for every initial value ' ...
+          '(set cfg.gamma_grid_lasso = [])']);
+end
+rule_lasso = false(1, N);  xi_used = nan(1, N);
+if cfg.keep_path
     Pic = nan(G, N); Ploss = nan(G, N); Pfp = nan(G, N); Pfn = nan(G, N); Pdf = nan(G, N);
 end
 
 stream = RandStream('mrg32k3a', 'Seed', cfg.seed);
 prev = RandStream.setGlobalStream(stream);
-restore = onCleanup(@() RandStream.setGlobalStream(prev)); %#ok<NASGU>
+restore = onCleanup(@() RandStream.setGlobalStream(prev));  %#ok<NASGU>
 
-% ------------------------------------------------------------------ Monte Carlo
 for r = 1:N
     stream.Substream = subs(r);
     tr = tic;
@@ -85,14 +77,17 @@ for r = 1:N
     F = fg_prepare(X, Delta, Iota);
     cr(r) = 1 - mean(Delta);
 
-    tf = tic;                         % fitting time: initial value + tuning over the grid
+    tf = tic;
     [b0, init_used(r)] = sced_init(Z, F, cfg.init, cfg.init_ratio);
     Binit(:, r) = b0;
 
-    fitopt.df_max = max(10, floor(F.n1 / 2));     % models larger than n1/2 are not considered
+    fitopt.df_max = max(10, floor(F.n1 / 2));
     if isempty(cfg.lambda), lam_r = log(max(F.n0, 2)); else, lam_r = cfg.lambda; end
-    lam_r = cfg.lambda_mult * lam_r;              % C * log(n0); C = 1 in the paper
-    [best, tpath] = sced_tune(Z, F, b0, cfg.gamma_grid, cfg.kappa_grid, lam_r, fitopt, cfg.ebic_xi);
+    lam_r = cfg.lambda_mult * lam_r;
+    rule = sced_rule(cfg, init_used(r));
+    rule_lasso(r) = rule.lasso;
+    xi_used(r) = rule.ebic_xi;
+    [best, tpath] = sced_tune(Z, F, b0, rule.gamma_grid, rule.kappa_grid, lam_r, fitopt, rule.ebic_xi);
     B(:, r) = best.beta;
     if cfg.keep_path
         for k = 1:numel(tpath)
@@ -101,10 +96,10 @@ for r = 1:N
             Pfp(k, r) = sum(nzk(inact));  Pfn(k, r) = sum(~nzk(act));
         end
     end
-    for a = 1:nalt                    % same rule as SCED_TUNE, other xi
+    for a = 1:nalt
         bi = 0; bic = inf;
         for k = 1:numel(tpath)
-            if ~isfinite(tpath(k).ic), continue; end          % abandoned (dense) fit
+            if ~isfinite(tpath(k).ic), continue; end
             ica = sced_ebic(tpath(k).loss, tpath(k).df, n, p, xalt(a));
             if ica < bic - 1e-12, bic = ica; bi = k; end
         end
@@ -131,7 +126,6 @@ for r = 1:N
     end
 end
 
-% ------------------------------------------------------------------ summaries
 nz = (B ~= 0);
 correct = all(nz(act, :), 1) & ~any(nz(inact, :), 1);
 mse = sum((B - truth) .* (Sigma * (B - truth)), 1);
@@ -142,7 +136,12 @@ mcse = @(x) std(double(x)) / sqrt(numel(x));
 
 vn = {'Method', 'Pcorr', 'Pcorr_MCSE', 'MSE', 'MSE_MCSE', 'FP', 'FN', 'Size', ...
       'ConvRate', 'MaxKKT', 'MedianIter'};
-T_model = table({sprintf('SCED, xi = %g', cfg.ebic_xi)}, mean(correct), mcse(correct), mean(mse), ...
+if any(rule_lasso)
+    lab0 = sprintf('SCED, default rule (xi = %g; relaxed LASSO: xi = %g)', cfg.ebic_xi, cfg.ebic_xi_lasso);
+else
+    lab0 = sprintf('SCED, xi = %g', cfg.ebic_xi);
+end
+T_model = table({lab0}, mean(correct), mcse(correct), mean(mse), ...
                 mcse(mse), mean(FP), mean(FN), mean(Size), mean(conv), max(kkt), median(iters), ...
                 'VariableNames', vn);
 for a = 1:nalt
@@ -152,7 +151,7 @@ for a = 1:nalt
     ma = sum(Da .* (Sigma * Da), 1);
     T_model = [T_model; table({sprintf('SCED, xi = %g', xalt(a))}, mean(ca), mcse(ca), mean(ma), ...
                               mcse(ma), mean(sum(nza(inact, :), 1)), mean(sum(~nza(act, :), 1)), ...
-                              mean(sum(nza, 1)), NaN, NaN, NaN, 'VariableNames', vn)]; %#ok<AGROW>
+                              mean(sum(nza, 1)), NaN, NaN, NaN, 'VariableNames', vn)];  %#ok<AGROW>
 end
 if cfg.oracle
     mse_or = sum((Bor - truth) .* (Sigma * (Bor - truth)), 1);
@@ -192,7 +191,8 @@ out.beta_oracle = Bor;  out.se_oracle = SEor;
 out.gamma = gam;  out.kappa = kap;  out.iter = iters;  out.converged = conv;  out.kkt = kkt;
 out.censoring_rate = cr;  out.runtime = runtime;  out.fit_time = fit_time;
 out.ebic_xi_alt = xalt;  out.beta_alt = Balt;  out.substreams = subs;
-if cfg.keep_path                     % grid points in the order of SCED_TUNE (kappa outer, gamma inner)
+out.rule_lasso = rule_lasso;  out.ebic_xi_used = xi_used;
+if cfg.keep_path
     [gg, kk] = ndgrid(cfg.gamma_grid(:), cfg.kappa_grid(:));
     out.path_gamma = gg(:);  out.path_kappa = kk(:);
     out.path_ic = Pic;  out.path_loss = Ploss;  out.path_fp = Pfp;  out.path_fn = Pfn;  out.path_df = Pdf;
@@ -218,7 +218,6 @@ if cfg.save_results
     writetable(T_coef, fullfile(cfg.out_dir, [tag '_coef.csv']));
 end
 end
-
 
 function cfg = fill_defaults(cfg, def)
 f = fieldnames(def);

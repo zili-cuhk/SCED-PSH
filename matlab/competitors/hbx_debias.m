@@ -1,32 +1,9 @@
 function o = hbx_debias(X, Delta, Iota, Z, folds_lasso, folds_node, opt)
-%HBX_DEBIAS  Debiased confidence intervals of Hou, Bradic and Xu (2019, Electronic Journal of
-%   Statistics 13:4449-4507) for every coefficient of the Fine-Gray model (Supplementary Section
-%   S3.15 and Table S21).
+%HBX_DEBIAS  Debiased confidence intervals of Hou, Bradic and Xu (2019) for the Fine-Gray model.
 %
 %   o = HBX_DEBIAS(X, Delta, Iota, Z, folds_lasso, folds_node)
 %   o = HBX_DEBIAS(..., opt)
-%
-%   Their Section 2, with both tuning parameters chosen by 10-fold cross-validation as in their data
-%   analysis (their simulations do not report the values):
-%   1. lasso on the log pseudo-likelihood: l(b) + mu*||b||_1 with l = -2 l_n/n (FG_CORE; their
-%      lambda = mu/2); mu from opt.nlam (20) values from mu_max to opt.ratio (0.02)*mu_max, chosen by
-%      cross-validation over the folds folds_lasso (n x 1 labels) of the log pseudo-likelihood as
-%      in Verweij and van Houwelingen: CVL(mu) = sum_k {L(b_-k) - L_-k(b_-k)}, L the log
-%      pseudo-likelihood on the sum scale with the IPCW weights of the data it is computed on;
-%   2. nodewise lasso, their (2.20)-(2.23), on U_i = int (Z_i - Zbar(t, b)) dN_i(t): for each j,
-%      gamma_j minimizes (1/n)||U_j - U_-j gamma||^2 + 2 lam_j ||gamma||_1, lam_j from opt.nlam_node
-%      (20) values from lam_max_j to opt.ratio_node (1e-3)*lam_max_j, chosen by cross-validation of
-%      the squared error over folds_node; tau_j^2 = Gamma_j(gamma_j) + lam_j ||gamma_j||_1,
-%      Theta_jj = 1/tau_j^2, Theta_jk = -gamma_jk/tau_j^2;
-%   3. one step b = b_lasso + Theta * mdot(b_lasso), mdot = -grad l / 2, their (2.2);
-%   4. V = (1/n) sum_i (eta_i + psi_i)(eta_i + psi_i)' at b (FG_SANDWICH; their 'SE corrected'
-%      plug-in of Section 5), and intervals b_j -/+ z_{0.975} sqrt((Theta V Theta')_jj / n), their
-%      (2.11).
-%   The paper does not specify the algorithms: the lasso is computed by proximal Newton with
-%   coordinate descent on the exact Hessian, along the path with warm starts, and the nodewise
-%   problems by covariance-update coordinate descent, all j at once.
-%
-%   o: b, se, lo, hi (p x 1), b_lasso, mu, lam_node (p x 1), tau2 (p x 1), Theta, cvl.
+%     o.b, o.se, o.lo, o.hi   p x 1
 if nargin < 7, opt = struct(); end
 opt = set_default(opt, 'nlam', 20);
 opt = set_default(opt, 'ratio', 0.02);
@@ -37,7 +14,7 @@ folds_lasso = folds_lasso(:);  folds_node = folds_node(:);
 [bl, mu, F, cvl, mus] = lasso_cv(X, Delta, Iota, Z, folds_lasso, opt.nlam, opt.ratio);
 n = F.n;
 [~, g, ~, ax] = fg_hess(bl, Z, F);
-Uh = double(F.ev) .* (Z - ax.Zb(F.g, :));        % their (2.20)
+Uh = double(F.ev) .* (Z - ax.Zb(F.g, :));
 [Theta, lamj, tau2] = nodewise_cv(Uh, folds_node, opt.nlam_node, opt.ratio_node);
 b = bl + Theta * (-g / 2);
 [~, aux] = fg_sandwich(Z, F, b);
@@ -48,11 +25,9 @@ o = struct('b', b, 'se', se, 'lo', b - z * se, 'hi', b + z * se, 'b_lasso', bl, 
            'lam_node', lamj(:), 'tau2', tau2(:), 'Theta', Theta, 'cvl', cvl, 'mus', mus);
 end
 
-
 function s = set_default(s, f, v)
 if ~isfield(s, f) || isempty(s.(f)), s.(f) = v; end
 end
-
 
 function beta = lasso_prox_newton(Z, F, mu, beta, tol, maxit, sweeps)
 % argmin l(b) + mu*||b||_1 from the start beta: proximal Newton with the exact Hessian
@@ -103,7 +78,6 @@ for it = 1:maxit
 end
 end
 
-
 function B = lasso_path(Z, F, mus)
 p = size(Z, 2);
 B = zeros(p, numel(mus));
@@ -113,7 +87,6 @@ for m = 1:numel(mus)
     B(:, m) = beta;
 end
 end
-
 
 function [bl, mu, F, cvl, mus] = lasso_cv(X, Delta, Iota, Z, folds, nlam, ratio)
 F = fg_prepare(X, Delta, Iota);
@@ -137,10 +110,8 @@ bl = B(:, mb);
 mu = mus(mb);
 end
 
-
 function B = nodewise_cd(G, lam, B, sweeps, tol)
-% all nodewise problems at once: column j of B minimizes
-% G_jj - 2 G(:,j)'B(:,j) + B(:,j)'G B(:,j) + 2 lam_j ||B(:,j)||_1 with B(j,j) = 0
+% all nodewise problems at once
 if nargin < 4, sweeps = 1000; end
 if nargin < 5, tol = 1e-10; end
 p = size(G, 1);
@@ -158,7 +129,6 @@ for sw = 1:sweeps
     if dmax < tol, break; end
 end
 end
-
 
 function [Theta, lam, tau2] = nodewise_cv(U, folds, nlam, ratio)
 [n, p] = size(U);

@@ -1,12 +1,7 @@
 function [g, lab] = gse5479_genes(probe)
-%GSE5479_GENES  Gene symbols of GSE5479 probes, from gse5479_genes.csv in this folder: the probes
-%   reported in Tables 4 and S8-S10, with the symbol of the gene of the GenBank accession of the
-%   probe on GEO platform GPL4060 (NCBI Gene); SEQ1082 is an LNA probe.
+%GSE5479_GENES  Gene symbols of GSE5479 probes, from gse5479_genes.csv.
 %
-%   [g, lab] = GSE5479_GENES(probe)   probe: cell array of probe names (or one name)
-%     g   : gene symbols ('' for a probe not in the file)
-%     lab : short labels for the tables: the gene symbol, 'SEQ1082 (LNA)' for the LNA probe,
-%           the probe name for a probe not in the file
+%   [g, lab] = GSE5479_GENES(probe)
 persistent T
 if isempty(T)
     T = readtable(fullfile(fileparts(mfilename('fullpath')), 'gse5479_genes.csv'), ...

@@ -1,33 +1,17 @@
 #!/bin/bash
 # Reproduces the tables and figures of the paper (MATLAB R2021a or later; macOS or Linux).
 #
-# Every table and figure has its own MATLAB file in this folder (Figure1.m, ..., FigureS1.m; see
-# README.md).  Each computes the results it needs that are not yet saved in results/ and writes
-# the display to output/; InversionCheck.m and FitDiagnostics.m give numbers quoted in
-# Supplementary Sections S3.12 and S3.17.  This script runs them from a shell:
-#
-#   bash run_all.sh check        tests, and every display file on a miniature of its computations
-#                                (a few minutes); must pass before the full run
-#   bash run_all.sh              full run in the background: the computations not yet in results/
-#                                in parallel MATLAB processes, then every display file
-#   bash run_all.sh 4            the same with 4 MATLAB processes (default: from cores and memory)
+#   bash run_all.sh check        tests, and every display file on a miniature (a few minutes)
+#   bash run_all.sh              full run in the background
+#   bash run_all.sh 4            the same with 4 MATLAB processes
 #   bash run_all.sh status       progress
-#   bash run_all.sh stop         stop the MATLAB processes of the run (it resumes where it stopped)
-#   bash run_all.sh displays     every display file now, in the foreground (computations missing
-#                                in results/ are done first, in this one process)
-#   bash run_all.sh Table1       one display file (Figure1, ..., FigureS1, InversionCheck,
-#                                FitDiagnostics), in the foreground; bash run_all.sh Table1 check
-#                                runs it in check mode
-#   bash run_all.sh FixedR       Supplementary Section S3.18 (FixedR.m; a few minutes), in the
-#                                foreground; bash run_all.sh FixedR check on a miniature
+#   bash run_all.sh stop         stop the MATLAB processes of the run
+#   bash run_all.sh displays     every display file, in the foreground
+#   bash run_all.sh Table1       one display file, in the foreground (Table1 check: check mode)
+#   bash run_all.sh FixedR       Supplementary Section S3.18 (FixedR check: a miniature)
+#   bash run_all.sh Metabric     the METABRIC analyses (Metabric check: 200 genes)
 #
-# Tables S25-S28 (Supplementary Sections S3.19-S3.21) come from the R programs in R/:
-#   sh R/run_R.sh, then python3 R/export_tables.py R/Run.<name>   (README.md)
-#
-# Tables 4 and S8-S10 (Section 4) need the public GSE5479 files in data/GSE5479 (README.md).
-# Simulation results: results/psh (data from the PSH model, Section 3) and results/csh (data from
-# cause-specific hazards, Supplementary Section S3.7 and the pilot study).
-# State of the run: results/run/ (units.txt, logs/, progress.txt).
+# Tables S25-S28 come from the R programs in R/ (README.md).
 
 args=()                       # zsh passes "# comment" on to the script: drop it
 for a in "$@"; do
@@ -103,7 +87,7 @@ displays() {
   exit $?
 }
 
-one() {                # one DISPLAY [check]   (also InversionCheck, FitDiagnostics, FixedR)
+one() {                # one DISPLAY [check]   (also InversionCheck, FitDiagnostics, FixedR, Metabric)
   [ -e "$here/$1.m" ] || { echo "no display file $1.m in $here"; exit 2; }
   find_matlab
   if [ "$2" = "check" ]; then cmd="$1('check');"; else cmd="$1;"; fi
@@ -133,7 +117,7 @@ worker() {
     [ -e "$done_dir/$u" ] && continue
     mkdir "$locks/$u" 2>/dev/null || continue           # another worker has this unit
     threads=single                                     # simulations: one thread, as in the paper
-    case "$kind" in gse|boot) threads=multi ;; esac
+    case "$kind" in gse|boot|gsecv|mb|mbsi) threads=multi ;; esac
     stamp "worker $w started $kind $id $design"
     ml_run "$threads" "$logs/$u.log" "repro_unit('$kind', $id, '$design');"
     st=$?
@@ -233,7 +217,7 @@ case "$1" in
     ;;
   displays) displays ;;
   worker) worker "$2" ;;
-  Figure[0-9]*|Table[0-9]*|TableS[0-9]*|InversionCheck|FitDiagnostics|FixedR) one "$1" "$2" ;;
+  Figure[0-9]*|FigureS[0-9]*|Table[0-9]*|TableS[0-9]*|InversionCheck|FitDiagnostics|TextNumbers|FixedR|Metabric) one "$1" "$2" ;;
   ''|[0-9]*) full "$1" ;;
   *) echo "unknown command '$1' (see the comments at the top of run_all.sh)"; exit 2 ;;
 esac

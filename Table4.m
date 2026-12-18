@@ -1,25 +1,8 @@
 function Table4(mode)
-%TABLE4  Table 4 of the paper: the Fine-Gray model with the clinical covariates and the probes
-%   selected by SCED, GSE5479 bladder cancer data (Section 4).
-%
-%   Data: the public files in data/GSE5479 (README.md; PREPARE_GSE5479): 300 patients, event of
-%   interest progression or death from bladder cancer, competing event death from another or an
-%   unknown cause; 1341 probes, standardized and penalized; age (per 10 years), male sex, stage
-%   T1 (vs Ta), high grade and BCG/MMC instillation unpenalized.  SCED as in the simulations with
-%   larger p (GSE5479_FIT): lambda = log(n0), block-coordinate update, (gamma, kappa) on the
-%   candidate set chosen by EBIC with xi = 1.  The table gives the unpenalized Fine-Gray model on
-%   the clinical covariates and the selected probes, with sandwich standard errors and Wald
-%   p-values (not adjusted for the selection), and the nominal 95% screening intervals and
-%   p-values of the fixed-pair screen: conditional on the selection event (12)-(13) of SCED's KKT
-%   screening with the winning pair (gamma, kappa) treated as fixed (Section 2.6; GSE5479_SI,
-%   SI_SCED).  They omit the search over the pairs and are exploratory (Section 4).  Gene
-%   symbols from GSE5479_GENES.
+%TABLE4  Table 4: the Fine-Gray model with the probes selected by SCED, GSE5479 data.
 %
 %   Table4            writes output/table4_gse5479.tex and .csv
-%   Table4('check')   the same code on the first 200 probes (results/check)
-%
-%   Computation: the main analysis (GSE5479_UNIT, unit 'gse' 1; shared with Tables S8 and S9)
-%   and its selective inference (unit 'gsesi' 1); about two minutes.
+%   Table4('check')   the same on the first 200 probes (results/check)
 if nargin < 1, mode = ''; end
 addpath(genpath(fullfile(fileparts(mfilename('fullpath')), 'matlab')));
 o = repro_setup(mode);
@@ -60,10 +43,10 @@ L = {'% Table 4. Fine-Gray model with the clinical covariates and the probes sel
 names = [clin, lab];
 for k = 1:numel(names)
     if k == q + 1
-        L = [L, {'\addlinespace', '\multicolumn{6}{l}{\textit{Probes selected by SCED}} \\'}]; %#ok<AGROW>
+        L = [L, {'\addlinespace', '\multicolumn{6}{l}{\textit{Probes selected by SCED}} \\'}];  %#ok<AGROW>
     end
     L{end + 1} = sprintf('%s & %s & %.3f & %s & %s & %s \\\\', names{k}, num3(r.b(k)), r.se(k), pfmt(r.p(k)), ...
-                         ci2(si.lo(k), si.hi(k)), pfmt(si.pval(k))); %#ok<AGROW>
+                         ci2(si.lo(k), si.hi(k)), pfmt(si.pval(k)));  %#ok<AGROW>
 end
 if isempty(pr)
     L = [L, {'\addlinespace', '\multicolumn{6}{l}{\textit{Probes selected by SCED: none}} \\'}];
@@ -75,7 +58,6 @@ writetable(T, [base '.csv']);
 fprintf('written %s.tex and .csv\n', base);
 end
 
-
 function s = num3(x)
 % three decimals, a negative number in math mode
 s = sprintf('%.3f', x);
@@ -83,12 +65,10 @@ if strcmp(s, '-0.000'), s = '0.000'; end
 if s(1) == '-', s = ['$-' s(2:end) '$']; end
 end
 
-
 function s = ci2(lo, hi)
 % (lo, hi) with two decimals, minus signs in math mode, infinite limits as infinity
 s = sprintf('(%s, %s)', lim2(lo), lim2(hi));
 end
-
 
 function s = lim2(x)
 if isinf(x)
@@ -99,7 +79,6 @@ s = sprintf('%.2f', x);
 if strcmp(s, '-0.00'), s = '0.00'; end
 if s(1) == '-', s = ['$-' s(2:end) '$']; end
 end
-
 
 function s = pfmt(p)
 if p < 1e-3, s = '$<10^{-3}$'; else, s = sprintf('%.3f', p); end

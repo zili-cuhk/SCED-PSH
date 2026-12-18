@@ -1,18 +1,8 @@
 function a = run_pilot_cell(id, out_dir, subs, design)
-%RUN_PILOT_CELL  Pilot study for the SCED candidate set (Supplementary Section S3.4) in one cell.
+%RUN_PILOT_CELL  Pilot study for SCED's candidate set in cell id (Table S6).
 %
-%   a = RUN_PILOT_CELL(id)                  cell id = 1, ..., 44 of PAPER_CELLS, 40 data sets
-%   a = RUN_PILOT_CELL(id, out_dir, subs)   results in out_dir/pilot; data sets from substreams subs
-%   a = RUN_PILOT_CELL(id, out_dir, subs, design)   design of the data, 'csh' (the default: the
-%                                           pilot study of the paper used data from
-%                                           cause-specific hazards) or 'psh'
-%
-%   The data sets come from substreams 201-240 of the cell's random-number stream; the simulation
-%   study uses substreams 1-200, so the pilot data are independent of the reported results.
-%   SCED is fitted as in RUN_SCED_CELL on the full grid PILOT_FULL_GRID (6 values of gamma x 8 of
-%   kappa), and the loss, the criterion value, the numbers of false positives and false negatives
-%   and the model size are kept for every grid point, so that Table S6 (TableS6.m) can compare
-%   candidate sets (subsets of the grid) on the same fits.  Saved: out_dir/pilot/<tag>_pilot.mat.
+%   a = RUN_PILOT_CELL(id)
+%   a = RUN_PILOT_CELL(id, out_dir, subs, design)    design 'csh' (default) or 'psh'
 
 if nargin < 2 || isempty(out_dir), out_dir = fullfile(pwd, 'results'); end
 if nargin < 3 || isempty(subs), subs = 201:240; end
@@ -29,6 +19,7 @@ cfg = struct('n', c.n, 'p', c.p, 'rho', c.rho, 'signal', c.signal, 'target_cr', 
              'do_cov', false, 'oracle', false, 'save_results', false, 'verbose', true, ...
              'print_every', 10);
 [cfg.gamma_grid, cfg.kappa_grid] = pilot_full_grid();
+cfg.gamma_grid_lasso = [];
 if strcmp(c.schedule, 'block')
     cfg.block_size = 10;
     cfg.maxit = 500;

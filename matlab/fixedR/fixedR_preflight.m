@@ -1,30 +1,5 @@
 function P = fixedR_preflight(c)
-%FIXEDR_PREFLIGHT  Checks of the code and the interfaces on c.Rpre replications per setting from
-%   the preflight streams (FIXEDR_STREAM(c, k, 'pre')), independent of the production data.  The
-%   tuning is fixed and nothing here depends on coverage.  Checked in every replication:
-%   (1) identical starts: SCED_INIT gives the same b0 when called twice, and both fits start from
-%       it (FIXEDR_REP passes the same vector);
-%   (2) index order: S and N ascending, the target at its position in S; SI_SCED returns the
-%       selected set in ascending order, equal to supp(b);
-%   (3) refit scores: the refit on S solves its score equations (max |g_S| <= c.tol_refit); the
-%       largest score of the refit of SI_SCED on each selected set is reported; on E the two refits
-%       on S coincide; B is the same for both values of gamma;
-%   (4) interval inversion: for every fit (whatever its support), FIXEDR_SI with the statistic,
-%       covariance and constraints of SI_SCED reproduces the intervals, truncation limits and
-%       p-values of SI_SCED (largest difference <= c.tol_check).  Then, for these intervals and
-%       for the refit intervals: a statistic outside its event or truncation region is an event
-%       violation and its interval is not inverted further (it does not count as
-%       valid); a statistic inside with an endpoint that is not finite, or endpoints not ordered,
-%       is an inversion failure (reported); at each finite endpoint of the remaining (valid)
-%       intervals the truncated-normal distribution function is compared with its level
-%       (1 - alpha/2 lower, alpha/2 upper).  A difference above c.tol_pivot is an endpoint-check
-%       failure; it is expected in near-boundary intervals (statistic within c.tol_boundary
-%       standard deviations of a truncation limit, or [V-, V+] shorter than that), where the
-%       endpoints lie far in the tail, and fails the preflight elsewhere.
-%   Saved: c.res/preflight.mat, c.out/fixedR_preflight.csv (one row per setting),
-%   c.out/fixedR_preflight_endpoints.csv (every event violation, inversion failure and
-%   endpoint-check failure, by coordinate) and c.out/fixedR_preflight_notes.txt (results and
-%   interface notes).  Errors when a check fails.
+%FIXEDR_PREFLIGHT  Checks of the code on the preflight streams; errors when a check fails.
 if ~exist(c.res, 'dir'), mkdir(c.res); end
 if ~exist(c.out, 'dir'), mkdir(c.out); end
 cal = load(fullfile(c.res, 'tau.mat'));
@@ -32,7 +7,7 @@ tau = cal.cal.tau;
 K = size(c.settings, 1);
 G = numel(c.gammas);
 rows = cell(K, 29);
-D = cell(0, 17);                     % event violations, inversion failures, endpoint-check failures
+D = cell(0, 17);
 fail = {};
 P = struct('Q', {cell(K, 1)}, 'chk', {cell(K, 1)});
 for k = 1:K
@@ -70,7 +45,7 @@ for k = 1:K
             if ~isempty(st_)
                 D(end + 1, :) = {k, r, NaN, 'refit', c.target, ri.x, ri.sd, ri.vminus, ri.vplus, ...
                                  ri.lo, ri.hi, ri.Flo, ri.Fhi, ri.gap_sd, ri.width_sd, ...
-                                 double(ri.boundary), st_}; %#ok<AGROW>
+                                 double(ri.boundary), st_};  %#ok<AGROW>
             end
         end
         for gi = 1:G
@@ -94,7 +69,6 @@ for k = 1:K
             full(Sx) = out.bbar;
             [~, g2] = fg_loss_grad(full, Z, F);
             ch.si_refit_gS = max(ch.si_refit_gS, max(abs(g2(Sx))));
-            % the helper with the statistic, covariance and constraints of SI_SCED
             [~, gb] = fg_loss_grad(b, Z, F);
             Wx = [b(Sx) - gb(Sx) ./ t(Sx); gb(Nx)];
             Sig = fixedR_cov(Z, F, Sx, out.bbar);
@@ -108,7 +82,7 @@ for k = 1:K
                  dif(o.naive_lo, out.naive_lo), dif(o.naive_hi, out.naive_hi)];
             ch.helper_diff = max([ch.helper_diff, d]);
             ch.inev_mismatch = ch.inev_mismatch + (o.in_event ~= out.in_event);
-            for i = 1:mx                   % validity as in Section S3.18, then the endpoint check
+            for i = 1:mx
                 gap = min(o.x(i) - o.vminus(i), o.vplus(i) - o.x(i)) / o.sd(i);
                 wid = (o.vplus(i) - o.vminus(i)) / o.sd(i);
                 within = o.x(i) >= o.vminus(i) - c.tol_trunc && o.x(i) <= o.vplus(i) + c.tol_trunc;
@@ -120,7 +94,7 @@ for k = 1:K
                 if ~isempty(st_)
                     D(end + 1, :) = {k, r, gi, 'fit', Sx(i), o.x(i), o.sd(i), o.vminus(i), ...
                                      o.vplus(i), o.lo(i), o.hi(i), o.Flo(i), o.Fhi(i), gap, wid, ...
-                                     double(bnd), st_}; %#ok<AGROW>
+                                     double(bnd), st_};  %#ok<AGROW>
                 end
             end
             ch.nfits = ch.nfits + 1;
@@ -138,7 +112,7 @@ for k = 1:K
     f = fieldnames(ok);
     for i = 1:numel(f)
         if ~ok.(f{i})
-            fail{end + 1} = sprintf('setting %d (n = %d, p = %d): check %s failed', k, st.n, st.p, f{i}); %#ok<AGROW>
+            fail{end + 1} = sprintf('setting %d (n = %d, p = %d): check %s failed', k, st.n, st.p, f{i});  %#ok<AGROW>
         end
     end
     rows(k, :) = {k, st.n, st.p, sidx, R, ch.starts, mat2str(unique(ch.init_used)), ch.order, ...
@@ -175,10 +149,8 @@ end
 fprintf('preflight passed (%s)\n', fullfile(c.out, 'fixedR_preflight.csv'));
 end
 
-
 function [ch, status] = classify(ch, inside, fin, elo, ehi, bnd, c)
-% one interval of the preflight: validity as in Section S3.18, then the endpoint check of a valid
-% interval; status names an exception ('' for a valid interval whose endpoints pass)
+% one interval of the preflight: validity, then the endpoint check
 status = '';
 if ~inside
     ch.nviol = ch.nviol + 1;
@@ -202,7 +174,6 @@ else
 end
 end
 
-
 function d = dif(u, v)
 % largest absolute difference, equal infinities counting as 0
 u = u(:);  v = v(:);
@@ -213,10 +184,9 @@ e(same) = 0;
 d = max([0; e]);
 end
 
-
 function L = preflight_notes(c, fail)
 L = {'Fixed-tuning study (condition (R) of Theorem 3): preflight and interface notes', ...
-     sprintf('Date: %s; MATLAB %s (%s)', datestr(now, 31), version(), computer()), ''}; %#ok<TNOW1,DATST>
+     sprintf('Date: %s; MATLAB %s (%s)', datestr(now, 31), version(), computer()), ''};  %#ok<TNOW1,DATST>
 if isempty(fail)
     L{end + 1} = 'All preflight checks passed (fixedR_preflight.csv).';
 else

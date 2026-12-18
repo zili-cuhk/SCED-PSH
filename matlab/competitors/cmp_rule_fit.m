@@ -1,25 +1,8 @@
 function B = cmp_rule_fit(Z, F, method, h, crits, sann, sub)
-%CMP_RULE_FIT  A competing method with the value h of its own constant and its tuning parameter
-%   chosen by each of the criteria crits, on one data set (Supplementary Section S3.11, Table
-%   S15; the rules are those of TUNING_GRID).
+%CMP_RULE_FIT  A competing method with the value h of its constant and its tuning parameter chosen
+%   by each criterion of crits (TUNING_GRID), on one data set.
 %
-%   B = CMP_RULE_FIT(Z, F, method, h, crits, sann, sub)
-%     method  'LSELO', 'GSELO', 'MIC', 'SELO', 'SCAD', 'MCP', 'ALASSO' or 'LASSO'
-%     h       value of the method's constant (TUNING_GRID; ignored for LASSO)
-%     crits   positions of the criteria in TUNING_GRID (1-5: the EBIC with xi = 0, 0.25, 0.5,
-%             0.75, 1; 6: the criterion (9))
-%     sann    MIC's random stream for the simulated annealing; it is set to substream sub before
-%             every MIC fit, as in RUN_COMPETITORS_CELL ([] for the other methods)
-%   B : p x numel(crits), the estimates on the original scale.
-%
-%   Each method is fitted as in RUN_COMPETITORS_CELL with its constant set to h: SELO with tau = h,
-%   SCAD with a = h, MCP with gamma = h, ALASSO with the weights 1/|init_j|^h (the initial
-%   estimate as there), GSELO on the authors' theta grid and LSELO on the mu grid of CMP_LSELO,
-%   each multiplied by h, from SCED's initial value (SCED_INIT), MIC with a = h n0.  The path
-%   methods are fitted once, and the tuning parameter is chosen on the same path by each criterion
-%   (the first minimum as in CMP_FIT; GSELO and LSELO: the last minimum as in CMP_GSELO and
-%   CMP_LSELO).  MIC is fitted once for each criterion, with the lambda0 of TUNING_GRID.  With the
-%   constant and the criterion of Tables 1-2 the estimate is the one of RUN_COMPETITORS_CELL.
+%   B = CMP_RULE_FIT(Z, F, method, h, crits, sann, sub)    B: p x numel(crits)
 [n, p] = size(Z);
 R = tuning_grid(method);
 crits = crits(:)';
@@ -40,9 +23,9 @@ switch R.method
         end
         o = cmp_fit(Z, F, lower(R.method), init, opt);
         P = o.path;
-        if isempty(P.lambda), return; end                 % no fit on the path: all zero (CMP_FIT)
+        if isempty(P.lambda), return; end
         [~, ~, sd] = cmp_std(Z, 0);
-        hl = P.ic - P.df * log(n) / n;                    % loss/2 along the path
+        hl = P.ic - P.df * log(n) / n;
         for q = 1:K
             [~, k] = min(crit_values(P.ic, hl, P.df, xi(q), n, p));
             B(:, q) = P.beta(:, k) ./ sd;
@@ -72,9 +55,9 @@ switch R.method
     case 'MIC'
         for q = 1:K
             if isnan(xi(q))
-                lam0 = 2 * log(F.n0);                     % criterion (9)
+                lam0 = 2 * log(F.n0);
             elseif xi(q) == 0
-                lam0 = log(F.n0);                         % MIC's own value
+                lam0 = log(F.n0);
             else
                 lam0 = log(F.n0) + 2 * xi(q) * log(p);
             end
@@ -87,7 +70,6 @@ switch R.method
 end
 end
 
-
 function v = crit_values(ic9, hl, df, xi, n, p)
 % the criterion along a path: (9) itself (xi = NaN) or the EBIC with xi, from loss/2 = hl
 if isnan(xi)
@@ -96,7 +78,6 @@ else
     v = hl + df .* (log(n) + 2 * xi * log(p)) / (2 * n);
 end
 end
-
 
 function b0 = alasso_init(Z, F)
 % the initial estimate of the adaptive LASSO in RUN_COMPETITORS_CELL

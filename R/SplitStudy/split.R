@@ -104,7 +104,7 @@ select=function(D){
    stopnow=dd<=m^-3*max(1,sum(b*b));b=bb;f=ff;t=max(t0,t/2)
    if(stopnow)break
   }
-  list(b=b,fail=failed,bt=bt,ic=2*f$val+sum(b!=0)*(log(m)+2*log(p))/m)
+  list(b=b,fail=failed,bt=bt,ic=2*f$val+sum(b!=0)*(log(m)+2*.75*log(p))/m)
  })
  k=which.min(sapply(cand,function(a)a$ic));b=cand[[k]]$b
  list(S=A[b!=0],j=A[which.max(abs(b))],winner=k,fail=sum(sapply(cand,function(x)x$fail)),bt=sum(sapply(cand,function(x)x$bt)))

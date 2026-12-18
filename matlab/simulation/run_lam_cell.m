@@ -1,23 +1,9 @@
 function res = run_lam_cell(id, out_dir, N, main_dir)
-%RUN_LAM_CELL  Sensitivity of SCED to the constant in lambda = C log(n0) and to the initial value
-%   (Supplementary Section S3.9, Table S13), in cell id of PAPER_CELLS (data from the PSH model:
-%   the same data sets as RUN_SCED_CELL).  Variants; C = 1 with the candidate set of the paper and
-%   the initial value of the paper is the result of RUN_SCED_CELL:
-%     1-4  C = 1/4, 1/2, 2, 4, candidate set rescaled to gamma / sqrt(C) and kappa / C, which
-%          keeps lambda*kappa and lambda*gamma^2 (Supplementary Remark S7)
-%     5-8  C = 1/4, 1/2, 2, 4, the candidate set of the paper
-%     9    C = 1, the candidate set of the paper, initial value the relaxed LASSO (PSH_LASSO)
-%          instead of the unpenalized PSH estimator
-%   EBIC with xi = 1 throughout; no standard errors.
+%RUN_LAM_CELL  SCED with lambda = C log(n0) and with the relaxed LASSO start in cell id
+%   (Table S13).
 %
-%   res = RUN_LAM_CELL(id)                          200 replications, results in ./results/psh/lam
-%   res = RUN_LAM_CELL(id, out_dir, N, main_dir)    main_dir: folder with <tag>_arrays.mat of
-%                                                   RUN_SCED_CELL, whose censoring limit tau is
-%                                                   reused ('' = recompute it)
-%
-%   Saved: out_dir/<tag>_lam.mat with C, rescaled, init (one entry per variant), beta
-%   (p x N x 9), gamma, kappa, converged, iter, init_used (N x 9), censoring_rate, the candidate
-%   set of the paper (gamma_grid0, kappa_grid0) and the design.
+%   res = RUN_LAM_CELL(id)
+%   res = RUN_LAM_CELL(id, out_dir, N, main_dir)
 if nargin < 2 || isempty(out_dir), out_dir = fullfile(pwd, 'results', 'psh', 'lam'); end
 if nargin < 3 || isempty(N), N = 200; end
 if nargin < 4, main_dir = ''; end
@@ -55,7 +41,7 @@ for v = 1:nv
     cfg = struct('n', c.n, 'p', c.p, 'rho', c.rho, 'signal', c.signal, 'target_cr', c.cr, ...
                  'N', N, 'seed', id, 'model', 'psh', 'schedule', c.schedule, 'init', init{v}, ...
                  'lambda_mult', Cv(v), 'tau', tau, 'do_cov', false, 'oracle', false, ...
-                 'verbose', false, 'save_results', false);
+                 'verbose', false, 'save_results', false, 'gamma_grid_lasso', []);
     if resc(v)
         cfg.gamma_grid = G0 / sqrt(Cv(v));
         cfg.kappa_grid = K0 / Cv(v);
@@ -76,7 +62,6 @@ res = struct('C', Cv, 'rescaled', resc, 'init', {init}, 'beta', B, 'gamma', gam,
              'signal', c.signal, 'case_', c.case_, 'cell', id, 'tag', c.tag, 'model', 'psh', 'N', N);
 save(fullfile(out_dir, [c.tag '_lam.mat']), '-struct', 'res', '-v7');
 end
-
 
 function s = ternary(c, a, b)
 if c, s = a; else, s = b; end

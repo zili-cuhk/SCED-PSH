@@ -1,8 +1,5 @@
 function [D, probe] = gse5479_data(o)
-%GSE5479_DATA  Analysis data of Section 4 (PREPARE_GSE5479 applied to the public files in o.data,
-%   see README.md), saved in o.res/gse5479/data.mat the first time (with the .csv
-%   gse5479_analysis.csv) and read from there afterwards.  probe: names of the probe columns.
-%   In check mode (REPRO_SETUP) only the first o.probes probes are kept.
+%GSE5479_DATA  Analysis data of Section 4 (PREPARE_GSE5479), saved in o.res/gse5479/data.mat.
 dd = fullfile(o.res, 'gse5479');
 f = fullfile(dd, 'data.mat');
 if exist(f, 'file') == 2

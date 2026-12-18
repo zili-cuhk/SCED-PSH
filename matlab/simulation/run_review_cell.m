@@ -1,39 +1,9 @@
 function res = run_review_cell(id, out_dir, N, fit_dir, cert_dir)
-%RUN_REVIEW_CELL  The selection event at a prespecified model, the line search of Algorithm 1 and
-%   the identification of the certified solution (Sections 2.3, 2.6 and 2.8 of the paper;
-%   Supplementary Section S3.17 and FITDIAGNOSTICS) in cell id of PAPER_CELLS (data from the PSH
-%   model), on the data sets and initial values of SCED with the default rule.
+%RUN_REVIEW_CELL  Selection event at the true model, line search and certified solution in cell
+%   id (FITDIAGNOSTICS).
 %
 %   res = RUN_REVIEW_CELL(id)
 %   res = RUN_REVIEW_CELL(id, out_dir, N, fit_dir, cert_dir)
-%
-%   For every replication the data set is regenerated from the seed of the cell (as in
-%   RUN_CERT_CELL), and SCED is fitted again from the saved initial value at every pair of the
-%   candidate set, as in RUN_SCED_CELL; the pair chosen by EBIC and its estimate are compared with
-%   the saved ones (check_pair, check_beta: the computation is the same).  Recorded:
-%   (1) Condition (R) of Theorem 3.  With S the true active set and s its signs, ebar(r, k) says
-%       whether the unpenalized refit on S satisfies the inequalities on the right of (13) at the
-%       pair k with the step parameter t0 = 1 of the default rule (signs s, |b_j| > lambda*kappa,
-%       max_{k not in S} |grad_k l(b)| <= lambda*kappa), and exact(r, k) whether the fit at the
-%       pair k selected exactly S with the signs s; chosen(r) is the pair chosen by EBIC (index
-%       k = (index of kappa - 1)*4 + index of gamma, as in SCED_TUNE).
-%   (2) The line search (SCED_FIT, info.diag) at every pair: nre_try, nre_fail, nre_acc,
-%       nre_coef, nfail, nslack, nbig, tacc_max, nls, ntrial, the KKT violations kkt0 (zero
-%       coefficients) and kkt1 (nonzero ones), the smallest nonzero |beta_j| (minnz), df, dense.
-%   (3) The output at the chosen pair: the smallest slack of the inequalities (13) with the step
-%       parameters of the last sweep (out_slack; negative: the observed statistic lies outside
-%       the selection event) and the kind of the tightest inequality (out_kind: 1 a selected
-%       coefficient, 2 a zero coefficient) with its coordinate (out_coord).
-%   (4) Proposition 5 at the chosen pair, when it selected exactly S with signs s and lies in the
-%       window of Proposition 5 (def_cert of RUN_CERT_CELL): the radius r of (W1), mu_r, the
-%       distance of the estimate from the refit (id_dist; membership: id_dist < r), the
-%       restricted gradient residual ||grad_S Q(beta_hat)||_2 (id_resid), the bound id_resid/mu_r
-%       on the distance from the certified solution (id_bound), and the margin of the zero
-%       conditions, lambda*kappa - max_{k not in S} |grad_k l(beta_hat)| (id_zmargin).
-%   (5) The initial value: the size of supp(beta_init) union S (init_size) and whether
-%       beta_init contains S (init_cont).
-%
-%   Saved: out_dir/<tag>_review.mat.
 if nargin < 2 || isempty(out_dir), out_dir = fullfile(pwd, 'results', 'psh', 'review'); end
 if nargin < 3 || isempty(N), N = 200; end
 if nargin < 4 || isempty(fit_dir), fit_dir = fullfile(pwd, 'results', 'psh'); end
@@ -66,13 +36,19 @@ tau = a.tau;
 act = sort(a.act(:));
 inact = setdiff((1:p)', act);
 sgn = sign(reshape(a.truth(act), [], 1));
-gams = cfg.gamma_grid;
-kaps = cfg.kappa_grid;
+[gams, kaps] = sced_rule_union(cfg, a.init_used(1:N));
 ng = numel(gams);
 nk = numel(kaps);
 G = ng * nk;
-kidx = repelem(1:nk, ng);          % pair k: kappa index and gamma index, as in SCED_TUNE
+kidx = repelem(1:nk, ng);
 gidx = repmat(1:ng, 1, nk);
+inrule = false(N, G);
+xi_r = nan(1, N);
+for r = 1:N
+    R = sced_rule(cfg, a.init_used(r));
+    inrule(r, :) = ismembertol(gams(gidx), R.gamma_grid, 1e-9) & ismembertol(kaps(kidx), R.kappa_grid, 1e-9);
+    xi_r(r) = R.ebic_xi;
+end
 if strcmp(c.schedule, 'block')
     blocks = make_blocks(p, 10);
     maxit = 500;
@@ -95,7 +71,7 @@ init_size = zeros(1, N);  init_cont = false(1, N);
 cr = zeros(1, N);  check_beta = 0;  check_pair = 0;  check_cert = 0;
 stream = RandStream('mrg32k3a', 'Seed', id);
 prev = RandStream.setGlobalStream(stream);
-restore = onCleanup(@() RandStream.setGlobalStream(prev)); %#ok<NASGU>
+restore = onCleanup(@() RandStream.setGlobalStream(prev));  %#ok<NASGU>
 for r = 1:N
     stream.Substream = r;
     Z = randn(n, p) * Rchol;
@@ -110,25 +86,23 @@ for r = 1:N
     opt = struct('blocks', {blocks}, 't0', cfg.t0, 'tol', cfg.tol, 'kkt_tol', cfg.kkt_tol, ...
                  'maxit', maxit, 'df_max', max(10, floor(F.n1 / 2)));
 
-    % the unpenalized refit on the true active set and its inequalities (13) at t0
     cert = sced_certify(Z, F, act, lam, gams, struct('tstar', cfg.t0));
     bS = cert.b(act);
     T0(r) = cert.T;
     D0(r) = cert.D;
     signs_ok(r) = all(sign(bS(:)) == sgn);
     check_cert = max([check_cert, abs(cert.D - d.D(r)), abs(cert.T - d.T(r))]);
-    for k = 1:G
+    for k = find(inrule(r, :))
         lk = lam * kaps(kidx(k));
         ebar(r, k) = signs_ok(r) && T0(r) <= lk && lk < cfg.t0 * D0(r);
     end
 
-    % the fits at the 20 pairs, the pair chosen by EBIC as in SCED_TUNE
     best_ic = inf;  bi = 0;  bb = [];  binfo = [];
-    for k = 1:G
+    for k = find(inrule(r, :))
         kap = kaps(kidx(k));
         gm = gams(gidx(k));
         [b, info] = sced_fit(Z, F, b0, lam, kap, gm ^ (-2), opt);
-        ic = sced_ebic(info.loss, nnz(b), n, p, cfg.ebic_xi);
+        ic = sced_ebic(info.loss, nnz(b), n, p, xi_r(r));
         if info.dense, ic = inf; end
         nzb = find(b ~= 0);
         df(r, k) = numel(nzb);
@@ -155,7 +129,6 @@ for r = 1:N
         check_beta = max(check_beta, max(abs(bb - a.beta_hat(:, r))));
     end
 
-    % the output at the chosen pair: inequalities (13) with the step parameters of the last sweep
     if bi > 0 && any(bb)
         kap = kaps(kidx(bi));
         lk = lam * kap;
@@ -170,7 +143,6 @@ for r = 1:N
         else
             out_kind(r) = 2;  out_coord(r) = Nsel(ii - numel(Ssel));
         end
-        % Proposition 5: membership in the neighbourhood and the restricted gradient residual
         ig = gidx(bi);
         if exact(r, bi) && d.def_cert(r) && ~isnan(cert.r(ig))
             gm = gams(ig);
@@ -194,7 +166,8 @@ check_cr = max(abs(cr(:) - reshape(a.censoring_rate(1:N), [], 1)));
 fprintf(['checks: censoring rates %.3g, chosen pairs %.3g, refitted vs saved estimates %.3g, ', ...
          'refit on S vs RUN_CERT_CELL %.3g\n'], check_cr, check_pair, check_beta, check_cert);
 
-res = struct('gams', gams, 'kaps', kaps, 'kidx', kidx, 'gidx', gidx, 'ebar', ebar, 'exact', exact, ...
+res = struct('gams', gams, 'kaps', kaps, 'kidx', kidx, 'gidx', gidx, 'inrule', inrule, 'xi', xi_r, ...
+             'ebar', ebar, 'exact', exact, ...
              'dense', dense, 'df', df, 'nre_try', nre_try, 'nre_fail', nre_fail, 'nre_acc', nre_acc, ...
              'nre_coef', nre_coef, 'nfail', nfail, 'nslack', nslack, 'nbig', nbig, ...
              'tacc_max', tacc_max, 'nls', nls, 'ntrial', ntrial, 'kkt0', kkt0, 'kkt1', kkt1, ...
@@ -209,7 +182,6 @@ res = struct('gams', gams, 'kaps', kaps, 'kidx', kidx, 'gidx', gidx, 'ebar', eba
              'check_pair', check_pair, 'check_beta', check_beta, 'check_cert', check_cert, 'N', N);
 save(fullfile(out_dir, [c.tag '_review.mat']), '-struct', 'res', '-v7');
 end
-
 
 function y = psi2(u, gm)
 % upper bound of |psi''(u)| for kappa*gamma <= 1 (Lemma A1(e) of the Supplementary Material)

@@ -1,13 +1,7 @@
 function ic = sced_ic(loss, df, n, p, xi)
-%SCED_IC  The criterion (9) of the paper, used for the tuning parameters of the competing
-%   methods (SCED itself uses the EBIC of SCED_EBIC):
+%SCED_IC  The criterion (9): -l_n/n + df log(n)/n, plus 2 xi df log(p)/n when xi > 0.
 %
-%       IC = -l_n(beta_hat)/n + df*log(n)/n,
-%
-%   l_n = log pseudo-likelihood (eq. 2), df = number of nonzero coefficients.  The fitting
-%   routines return the loss l(beta) = -2*l_n(beta)/n of eq. (3), so  IC = loss/2 + df*log(n)/n.
-%   xi > 0 adds 2*xi*df*log(p)/n (EBIC-type choices on the same paths); default xi = 0.
-%   loss and df may be arrays of the same size.
+%   ic = SCED_IC(loss, df, n, p, xi)
 if nargin < 5 || isempty(xi), xi = 0; end
 ic = loss / 2 + df .* (log(n) + 2 * xi * log(p)) / n;
 end

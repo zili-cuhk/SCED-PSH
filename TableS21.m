@@ -1,26 +1,8 @@
 function TableS21(mode)
-%TABLES21  Supplementary Table S21: the debiased intervals of Hou, Bradic and Xu (2019) for every
-%   coefficient (HBX_DEBIAS) and the selective intervals of SCED with the default rule (Table S17),
-%   in the 32 settings of Tables 1-2 (cells 13-44 of PAPER_CELLS; data from the PSH model; the same
-%   200 data sets).  95% intervals.  Columns:
-%     Signals     coverage (%) of the true coefficients and median width: debiased intervals of the
-%                 three signals in every data set; selective intervals of the selected signals in
-%                 the data sets whose selected model contains the true active set
-%     Inactive    debiased intervals of the inactive covariates: coverage (%) of the true value 0,
-%                 and the percentage of data sets in which at least one of them excludes 0
-%     False pos.  the inactive covariates selected by SCED in the data sets whose selected model
-%                 contains the true active set: their number over the 200 data sets, and the
-%                 coverage (%) of 0 by the debiased and by the selective intervals of the same
-%                 covariates in the same data sets
-%   Selective intervals are counted only when they were computed (SI_VALID): a limit that is
-%   infinite is a failed inversion (INVERSIONCHECK); such intervals are left out of the
-%   coverages and widths, and the .csv file gives their number (failed_*).
+%TABLES21  Supplementary Table S21: debiased intervals and the selective intervals of SCED.
 %
 %   TableS21            writes output/tableS21_debiased.tex and .csv
-%   TableS21('check')   the same code on 2 replications of a few settings (results/check)
-%
-%   Computation: RUN_DEBIAS_CELL in the 32 settings (results/psh/debias; about 2-4 hours on one
-%   core), and RUN_SI_CELL (shared with Tables S17 and S18).
+%   TableS21('check')   the same on 2 replications of a few settings (results/check)
 if nargin < 1, mode = ''; end
 addpath(genpath(fullfile(fileparts(mfilename('fullpath')), 'matlab')));
 o = repro_setup(mode);
@@ -40,10 +22,10 @@ L = {'% Table S21. Debiased intervals (Hou, Bradic and Xu) and selective interva
      ['$n$ & $p$ & $\rho$ & CR & Cov. & Width & Cov. & Width & Cov. & Any & No. & Cov. & Cov. \\'], ...
      '\midrule'};
 T = cell(0, 17);
-tot = zeros(1, 4);      % false positives, covered by debiased, covered by selective, data sets
-nfail = zeros(1, 2);    % selective intervals not computed: signals, false positives
+tot = zeros(1, 4);
+nfail = zeros(1, 2);
 for ci = 1:2
-    L{end + 1} = sprintf('\\multicolumn{13}{l}{\\textit{Case %s}} \\\\', cases(ci)); %#ok<AGROW>
+    L{end + 1} = sprintf('\\multicolumn{13}{l}{\\textit{Case %s}} \\\\', cases(ci));  %#ok<AGROW>
     for n = [300 500]
         for p = [10 40]
             for rho = [0.25 0.5]
@@ -66,7 +48,6 @@ for ci = 1:2
                     covd = d.lo(:, 1:N) <= truth & truth <= d.hi(:, 1:N);
                     wd = d.hi(:, 1:N) - d.lo(:, 1:N);
                     sig = repmat(isact, 1, N);
-                    % selective intervals (default rule), data sets containing the true active set
                     sel = ~isnan(s.est(:, 1:N));
                     cont = repmat(logical(s.contains_truth(1:N)), p, 1);
                     covs = s.lo(:, 1:N) <= s.target(:, 1:N) & s.target(:, 1:N) <= s.hi(:, 1:N);
@@ -92,13 +73,13 @@ for ci = 1:2
                     tot = tot + [sum(fp(:)), sum(covd(fp)), sum(covs(fpv)), N];
                     nfail = nfail + nfs;
                     L{end + 1} = sprintf('%d & %d & %.2f & %d & %s \\\\', n, p, rho, round(100 * cr), ...
-                        strjoin(fmt_row(v, [1 3 1 3 1 0 0 1 1]), ' & ')); %#ok<AGROW>
-                    T(end + 1, :) = [{cases(ci), n, p, rho, round(100 * cr), id}, num2cell(v), num2cell(nfs)]; %#ok<AGROW>
+                        strjoin(fmt_row(v, [1 3 1 3 1 0 0 1 1]), ' & '));  %#ok<AGROW>
+                    T(end + 1, :) = [{cases(ci), n, p, rho, round(100 * cr), id}, num2cell(v), num2cell(nfs)];  %#ok<AGROW>
                 end
             end
         end
     end
-    if ci == 1, L{end + 1} = '\addlinespace'; end %#ok<AGROW>
+    if ci == 1, L{end + 1} = '\addlinespace'; end  %#ok<AGROW>
 end
 L = [L, {'\bottomrule', '\end{tabular}'}];
 base = fullfile(o.out, 'tableS21_debiased');

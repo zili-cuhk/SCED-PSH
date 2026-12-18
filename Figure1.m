@@ -1,10 +1,7 @@
 function Figure1(mode)
-%FIGURE1  Figure 1 of the paper: the SCED penalty of eq. (5),
-%       psi(|b|) = (kappa |b| + b^2 / gamma^2) / (1 + kappa |b| + b^2 / gamma^2),
-%   for kappa = 1e-4, 0.05, 2.5 and 35 (one panel each), one curve for each of 25 values of
-%   gamma, log-spaced from 1e-3 (dark) to 0.1 (light), and the L0 penalty I(b ~= 0) (green).
+%FIGURE1  Figure 1: the SCED penalty of eq. (5) for several values of kappa and gamma.
 %
-%   Figure1            writes output/figure1_sced_penalty.pdf (no computation, seconds)
+%   Figure1            writes output/figure1_sced_penalty.pdf
 %   Figure1('check')   writes it to results/check/output
 if nargin < 1, mode = ''; end
 addpath(genpath(fullfile(fileparts(mfilename('fullpath')), 'matlab')));
@@ -12,7 +9,7 @@ o = repro_setup(mode);
 
 kappas = [1e-4 0.05 2.5 35];
 gammas = logspace(-3, -1, 25);
-u = unique([linspace(0, 2, 801), logspace(-5, log10(2), 400)]);    % |b|, dense near 0
+u = unique([linspace(0, 2, 801), logspace(-5, log10(2), 400)]);
 b = [-fliplr(u(2:end)), u];
 ng = numel(gammas);
 col = [linspace(0.80, 1.00, ng)', linspace(0.30, 0.84, ng)', linspace(0.05, 0.62, ng)'];
@@ -23,7 +20,7 @@ tl = tiledlayout(f, 2, 2, 'TileSpacing', 'compact', 'Padding', 'compact');
 for i = 1:numel(kappas)
     ax = nexttile(tl);
     hold(ax, 'on');
-    for j = ng:-1:1                                  % the widest curve first
+    for j = ng:-1:1
         plot(ax, b, sced_psi(abs(b), kappas(i), gammas(j) ^ (-2)), '-', 'Color', col(j, :), ...
              'LineWidth', 0.5);
     end

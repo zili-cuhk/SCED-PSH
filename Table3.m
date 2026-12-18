@@ -1,15 +1,8 @@
 function Table3(mode)
-%TABLE3  Table 3 of the paper: estimation of the active coefficients beta_1, beta_2 and beta_6
-%   by SCED in Case A (BIAS with respect to the true value, SE, ASE (SD) and CP over the
-%   replications in which the coefficient was selected; n = 300, 500; four (rho, p); censoring
-%   rates 25% and 45%; 200 replications).
+%TABLE3  Table 3: estimation of the active coefficients by SCED, Case A.
 %
-%   Table3            writes output/table3_estimation_caseA.tex and .csv (the .csv also has the
-%                     selection frequencies, Table S3)
-%   Table3('check')   the same code on 2 replications of a few settings (results/check)
-%
-%   Computation: SCED with its default rule (RUN_SCED_CELL; REPRO_SETUP) in the 16 settings of
-%   Case A; about 10 minutes from scratch.
+%   Table3            writes output/table3_estimation_caseA.tex and .csv
+%   Table3('check')   the same on 2 replications of a few settings (results/check)
 if nargin < 1, mode = ''; end
 addpath(genpath(fullfile(fileparts(mfilename('fullpath')), 'matlab')));
 o = repro_setup(mode);

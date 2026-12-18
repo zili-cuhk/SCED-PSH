@@ -1,12 +1,5 @@
 function r = gse5479_si(clin, G, time, status, gamma, kappa)
-%GSE5479_SI  Selective inference for the main GSE5479 analysis (Section 4, Table 4): SCED at the
-%   selected (gamma, kappa) of GSE5479_FIT, refitted from the same initial value with the same
-%   settings (the same estimate), then SI_SCED with the clinical covariates unpenalized: naive and
-%   selective 95% intervals and p-values for the clinical covariates and the selected probes,
-%   conditional on the selection event of the KKT screening at (gamma, kappa), treated as fixed.
-%   r.S (columns of [clin, G] in the model: clin first), r.sel (selected columns of G), r.W,
-%   r.bbar, r.se, r.naive_lo, r.naive_hi, r.lo, r.hi, r.pval, r.pval_naive, r.vminus, r.vplus,
-%   r.in_event, r.gamma, r.kappa.
+%GSE5479_SI  Fixed-pair screen for the main GSE5479 analysis (SI_SCED at the selected pair).
 cfg = sced_default_cfg();
 q = size(clin, 2);
 Z = [clin, G];

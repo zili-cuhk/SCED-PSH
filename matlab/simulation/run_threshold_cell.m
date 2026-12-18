@@ -1,25 +1,8 @@
 function res = run_threshold_cell(id, out_dir, N, thr_list, design)
-%RUN_THRESHOLD_CELL  Threshold sensitivity of GSELO in its authors' code (Supplementary Table S7)
-%   in simulation cell ID of PAPER_CELLS (cells 13-44, Tables 1-2).
+%RUN_THRESHOLD_CELL  GSELO (authors' code) with several zero thresholds in cell id (Table S7).
 %
-%   GSELO in its authors' code (CMP_GSELO) is fitted on the data sets of Tables 1-2: the same
-%   random stream as RUN_COMPETITORS_CELL and SCED_SIM (seed id, substream r for replication r),
-%   the same initial value (SCED_INIT) and the authors' theta grid.  Its LQA path does not depend
-%   on the threshold, so
-%   the path is computed once and thresholded at each value t of thr_list (|b| < t set to zero),
-%   with theta chosen by the same criterion (SCED_IC) for each t (CMP_GSELO, option thr_list).
-%   The column for t = 2e-4, the authors' threshold, is GSELO of Tables 1-2 (checked by TableS7.m).
-%   SCED needs no threshold: its zeros come from the KKT screening of Algorithm 1, so it is not
-%   refitted.
-%
-%   res = RUN_THRESHOLD_CELL(id)                       200 replications, ./results/threshold
+%   res = RUN_THRESHOLD_CELL(id)
 %   res = RUN_THRESHOLD_CELL(id, out_dir, N, thr_list, design)
-%     thr_list default: 1e-5, 2e-5, ..., 9e-5, 1e-4, 2e-4, ..., 9e-4, 1e-3 (19 values)
-%     design   default 'psh' (data from the PSH model), or 'csh' (cause-specific hazards)
-%
-%   Saved: GSELO_THR_<tag>_arrays.mat with thr_list (1 x K), beta_thr (p x N x K), theta_thr
-%   (N x K), censoring_rate, fit_time, and the design (Beta, truth, act, tau, n, p, rho,
-%   target_cr, signal, cell, tag).
 if nargin < 2 || isempty(out_dir), out_dir = fullfile(pwd, 'results', 'threshold'); end
 if nargin < 3 || isempty(N), N = 200; end
 if nargin < 4 || isempty(thr_list), thr_list = [(1:9) * 1e-5, (1:9) * 1e-4, 1e-3]; end
@@ -50,7 +33,7 @@ fprintf('cell %d: %s, GSELO with %d thresholds, N = %d\n', id, c.tag, K, N);
 Bt = zeros(p, N, K);  tht = zeros(N, K);  cr = zeros(1, N);  ftime = zeros(1, N);
 stream = RandStream('mrg32k3a', 'Seed', id);
 prev = RandStream.setGlobalStream(stream);
-restore = onCleanup(@() RandStream.setGlobalStream(prev)); %#ok<NASGU>
+restore = onCleanup(@() RandStream.setGlobalStream(prev));  %#ok<NASGU>
 t_all = tic;
 for r = 1:N
     stream.Substream = r;

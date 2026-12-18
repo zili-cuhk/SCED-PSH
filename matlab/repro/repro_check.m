@@ -1,21 +1,12 @@
 function ok = repro_check()
-%REPRO_CHECK  Checks of the code before the full run (run_all.sh check; a few minutes):
-%   (1) TEST_SCED, TEST_KKT, TEST_CERT and (2) TEST_COMPETITORS: the Fine-Gray loss, SCED, the
-%       KKT-calibrated threshold, the explicit ranges of Proposition 5 and the competing methods
-%       against reference values of an independent implementation, and internal consistency checks;
-%   (3) every display file in check mode (REPRO_SETUP('check')): 2 replications in cells 11, 12,
-%       21, 37, 38, 41, 42 and 45, the pilot study on 2 data sets, the threshold study of GSELO in its
-%       authors' code (Table S7), and the GSE5479 analyses on
-%       200 probes with 2 bootstrap resamples (skipped when the data are not in data/GSE5479);
-%       every display must write its files.
-%   The miniature results are recomputed every time (results/check/results); on success the
-%   file results/check/PASSED is written.
+%REPRO_CHECK  Tests and every display file in check mode (run_all.sh check); writes
+%   results/check/PASSED on success.
 o = repro_setup('check');
-work = fileparts(o.res);                               % results/check
+work = fileparts(o.res);
 if exist(fullfile(work, 'PASSED'), 'file'), delete(fullfile(work, 'PASSED')); end
 if exist(o.res, 'dir'), rmdir(o.res, 's'); end
 if exist(o.out, 'dir'), rmdir(o.out, 's'); end
-o = repro_setup('check');                              % creates the folders again
+o = repro_setup('check');
 nfail = 0;
 
 fprintf('\n==== (1) test_sced\n');
@@ -45,6 +36,24 @@ catch err
 end
 nfail = nfail + ~ok1c;
 
+fprintf('\n==== (1d) test_strata\n');
+try
+    ok1d = test_strata();
+catch err
+    fprintf('ERROR %s\n', err.message);
+    ok1d = false;
+end
+nfail = nfail + ~ok1d;
+
+fprintf('\n==== (1e) test_init\n');
+try
+    ok1e = test_init();
+catch err
+    fprintf('ERROR %s\n', err.message);
+    ok1e = false;
+end
+nfail = nfail + ~ok1e;
+
 fprintf('\n==== (2) test_competitors\n');
 try
     ok2 = test_competitors();
@@ -71,6 +80,8 @@ for k = 1:numel(names)
     catch err
         if strcmp(err.identifier, 'gse5479:nodata')
             fprintf('  skip  %-9s (the GSE5479 files are not in %s)\n', names{k}, o.data);
+        elseif strcmp(err.identifier, 'fresh:nodata')
+            fprintf('  skip  %-9s (%s)\n', names{k}, err.message);
         else
             fprintf('  FAIL  %-9s %s\n', names{k}, err.message);
             for j = 1:min(3, numel(err.stack))

@@ -1,11 +1,7 @@
 function ids = paper_cell_ids(group, cs)
 %PAPER_CELL_IDS  Numbers of the cells of PAPER_CELLS in one group of settings.
-%   ids = PAPER_CELL_IDS(group)       group 'main' (Tables 1-3: cells 13-44), 'large' (larger
-%                                     dimensions: cells 1-12), 'paths' (Figures 4-5: cells 45-46),
-%                                     'lam' (the main settings with rho = 0.25: the constant in
-%                                     lambda and the initial value, Table S13), 'csh' (the main
-%                                     settings with rho = 0.25 and 45% censoring: data from
-%                                     cause-specific hazards, Table S11)
+%
+%   ids = PAPER_CELL_IDS(group)       'main', 'large', 'paths', 'lam' or 'csh'
 %   ids = PAPER_CELL_IDS(group, cs)   only Case cs ('A' or 'B')
 C = paper_cells();
 switch group

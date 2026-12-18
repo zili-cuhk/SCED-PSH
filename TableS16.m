@@ -1,20 +1,8 @@
 function TableS16(mode)
-%TABLES16  Supplementary Table S16: selection results of SCED and the eight competing methods in
-%   the larger-dimensional settings (Cases A and B; rho = 0.25; censoring rate 45%; n = 300 with
-%   p = 100, 200, 400 and n = 500 with p = 200, 400, 600; 200 replications): Pcorr (%), MSE, FP,
-%   FN and Size, as in Tables 1-2.  Every method is applied as in Tables 1-2 (Section 3.1): SCED
-%   with its default rule (RUN_SCED_CELL; REPRO_SETUP) and the block-coordinate schedule, as in
-%   Figure 3 and Tables S2 and S4; GSELO is fitted here by coordinate descent
-%   (RUN_COMPETITORS_CELL).
+%TABLES16  Supplementary Table S16: selection results in the larger-dimensional settings.
 %
-%   TableS16            writes output/tableS16_selection_large_p.tex and .csv
-%   TableS16('check')   the same code on 2 replications of a few settings (results/check)
-%
-%   Computation: SCED (RUN_SCED_CELL, shared with Figure 3 and Tables S2 and S4) and the competing
-%   methods (RUN_COMPETITORS_CELL, one method at a time) in cells 1-12 of PAPER_CELLS (data from
-%   the PSH model), each saved in results/psh when finished and not recomputed.  The competing
-%   methods take about a day on one core, most of it MIC, whose BFGS step uses finite-difference
-%   gradients (2p evaluations of the likelihood for each gradient), as in its R implementation.
+%   TableS16            writes output/tableS16_selection_large_p.tex, .csv and tableS16_mic.txt
+%   TableS16('check')   the same on 2 replications of a few settings (results/check)
 if nargin < 1, mode = ''; end
 addpath(genpath(fullfile(fileparts(mfilename('fullpath')), 'matlab')));
 o = repro_setup(mode);
@@ -23,7 +11,9 @@ run_units(o, 'main', ids);
 run_units(o, 'comp', ids);
 C = load_cells(o.main);
 methods = paper_methods();
+shown = ~strcmp(methods, 'MIC');
 blocks = [300 100; 300 200; 300 400; 500 200; 500 400; 500 600];
+micFP = [];  micP = [];
 cases = 'AB';
 L = {['% Table S16. Selection results for the PSH model in the larger-dimensional settings ', ...
       '(rho = 0.25, censoring rate 45%).'], ...
@@ -48,12 +38,17 @@ for b = 1:size(blocks, 1)
             have = true;
         end
         if ~have, continue; end
+        T(end + 1, :) = [{n, p, methods{mi}}, num2cell(vals(1, :)), num2cell(vals(2, :))];  %#ok<AGROW>
+        if ~shown(mi)
+            micFP = [micFP, vals(:, 3)'];  %#ok<AGROW>
+            micP = [micP, vals(:, 1)'];  %#ok<AGROW>
+            continue;
+        end
         if first, lab = sprintf('$(%d, %d)$', n, p); first = false; else, lab = ''; end
         L{end + 1} = sprintf('%s & %s & %s \\\\', lab, methods{mi}, strjoin([ ...
-            fmt_row(vals(1, :), [2 4 3 3 3]), fmt_row(vals(2, :), [2 4 3 3 3])], ' & ')); %#ok<AGROW>
-        T(end + 1, :) = [{n, p, methods{mi}}, num2cell(vals(1, :)), num2cell(vals(2, :))]; %#ok<AGROW>
+            fmt_row(vals(1, :), [2 4 3 3 3]), fmt_row(vals(2, :), [2 4 3 3 3])], ' & '));  %#ok<AGROW>
     end
-    if ~first, L{end + 1} = '\addlinespace'; end %#ok<AGROW>
+    if ~first, L{end + 1} = '\addlinespace'; end  %#ok<AGROW>
 end
 if strcmp(L{end}, '\addlinespace'), L(end) = []; end
 L = [L, {'\bottomrule', '\end{tabular}'}];
@@ -61,5 +56,13 @@ base = fullfile(o.out, 'tableS16_selection_large_p');
 write_lines([base '.tex'], L);
 write_csv([base '.csv'], {'n', 'p', 'method', 'PcorrA', 'MSEA', 'FPA', 'FNA', 'SizeA', 'PcorrB', ...
                           'MSEB', 'FPB', 'FNB', 'SizeB'}, T);
+if ~isempty(micFP)
+    msg = sprintf(['MIC (left out of Table S16): average number of inactive covariates selected per ' ...
+                   'data set between %.1f and %.1f over the %d settings x cases; Pcorr at most %.1f%%'], ...
+                  min(micFP, [], 'omitnan'), max(micFP, [], 'omitnan'), sum(~isnan(micFP)), ...
+                  max(micP, [], 'omitnan'));
+    write_lines(fullfile(o.out, 'tableS16_mic.txt'), {msg});
+    fprintf('%s\n', msg);
+end
 fprintf('written %s.tex and .csv\n', base);
 end

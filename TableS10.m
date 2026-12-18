@@ -1,18 +1,8 @@
 function TableS10(mode)
-%TABLES10  Supplementary Table S10: bootstrap selection frequencies for the GSE5479 data
-%   (Section 4).  200 bootstrap resamples of the 300 patients (with replacement; stream
-%   mrg32k3a, seed 5479); in each, the probes are standardized again and the main analysis of
-%   Table 4 is repeated, with (gamma, kappa) chosen on the candidate set and on the wider kappa
-%   set of Table S8.  The table lists the probes selected in at least 10% of the resamples with
-%   the candidate set; gene symbols from GSE5479_GENES.
+%TABLES10  Supplementary Table S10: bootstrap selection frequencies, GSE5479 data.
 %
-%   TableS10            writes output/tableS10_gse5479_bootstrap.tex, tableS10_gse5479_bootstrap.csv
-%                       (every probe selected at least once) and
-%                       tableS10_gse5479_bootstrap_resamples.csv (selected probes of every resample)
-%   TableS10('check')   the same code on 2 resamples and the first 200 probes (results/check)
-%
-%   Computation: GSE5479_UNIT, units 'boot' of 10 resamples each; about an hour from scratch on
-%   one MATLAB process (run_all.sh computes the units in parallel).
+%   TableS10            writes output/tableS10_gse5479_bootstrap.tex, .csv and _resamples.csv
+%   TableS10('check')   the same on 2 resamples and the first 200 probes (results/check)
 if nargin < 1, mode = ''; end
 addpath(genpath(fullfile(fileparts(mfilename('fullpath')), 'matlab')));
 o = repro_setup(mode);
@@ -23,7 +13,7 @@ R = [];
 for id = 1:nu
     f = unit_files(o, 'boot', id);
     s = load(f{1});
-    R = [R, s.R]; %#ok<AGROW>
+    R = [R, s.R];  %#ok<AGROW>
     probe = s.probe;
 end
 B = numel(R);
@@ -68,7 +58,7 @@ for k = 1:numel(ord)
     if fr(k) < 0.10 - 1e-12, continue; end
     g = gene{k};
     if isempty(g), g = '--'; end
-    L{end + 1} = sprintf('%s & %s & %.1f & %.1f \\\\', pr{k}, g, 100 * fr(k), 100 * frw(k)); %#ok<AGROW>
+    L{end + 1} = sprintf('%s & %s & %.1f & %.1f \\\\', pr{k}, g, 100 * fr(k), 100 * frw(k));  %#ok<AGROW>
 end
 L = [L, {'\bottomrule', '\end{tabular}'}];
 write_lines([base '.tex'], L);
@@ -78,13 +68,11 @@ disp(T(1:min(20, height(T)), :));
 fprintf('written %s.tex, .csv and %s_resamples.csv\n', base, base);
 end
 
-
 function n = height_of(o)
 % number of patients of the analysis data
 [D, ~] = gse5479_data(o);
 n = height(D);
 end
-
 
 function s = joinc(c, d)
 % STRJOIN, also for an empty list

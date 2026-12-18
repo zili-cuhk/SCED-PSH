@@ -1,8 +1,6 @@
 function tau = calibrate_tau(beta1, beta2, model, p0, Sigma, target, nbig, seed)
-%CALIBRATE_TAU  Upper bound tau of C ~ U(0, tau) giving censoring rate P(T > C) = target,
-%   by bisection on one large simulated sample (private random stream; the global stream is
-%   not touched).  Only the covariates with a nonzero coefficient are simulated, which gives
-%   the exact distribution of the linear predictors and keeps memory small when p is large.
+%CALIBRATE_TAU  Upper limit tau of C ~ U(0, tau) that gives the censoring rate target, by
+%   bisection on one large simulated sample (private random stream).
 
 if nargin < 7 || isempty(nbig), nbig = 2e5; end
 if nargin < 8 || isempty(seed), seed = 12345; end
@@ -25,7 +23,7 @@ switch lower(model)
         T = -log(1 - U2) ./ (exp(eta1) + exp(eta2));
 end
 lo = 0.01; hi = 20;
-while mean(T > hi * U3) > target          % make sure the bracket contains the target
+while mean(T > hi * U3) > target
     hi = 2 * hi;
 end
 for it = 1:60

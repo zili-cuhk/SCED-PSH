@@ -1,28 +1,8 @@
 function TableS20(mode)
-%TABLES20  Supplementary Table S20: selective inference after SCED with the error-calibrated
-%   screening threshold (Proposition 3 and Theorem 3; Supplementary Section S3.14), compared with
-%   the default rule (Table S17), in the 32 settings of Tables 1-2 (cells 13-44 of PAPER_CELLS;
-%   data from the PSH model; 200 replications).  The selective intervals condition on the selection
-%   event of the KKT screening at the selected (gamma, kappa) (SI_SCED); the naive intervals are
-%   W_j -/+ 1.96 SE_j with the same estimate and standard error.  Columns:
-%     Signals     coverage (%) of the true coefficients of the selected signals by the naive and the
-%                 selective intervals after the calibrated rule with alpha = 0.2, in the data sets
-%                 whose selected model contains the true active set
-%     False pos.  the selected inactive covariates in these data sets: their number over the 200
-%                 data sets and the coverage (%) of the true value 0 by the selective intervals, for
-%                 the default rule (as in Table S17) and the calibrated rule with alpha = 0.05 and
-%                 0.2; for alpha = 0.2 also the coverage by the naive intervals and the percentage
-%                 with a selective p-value below 0.05
-%   Selective intervals are counted only when they were computed (SI_VALID): a limit that is
-%   infinite is a failed inversion (INVERSIONCHECK); such intervals are left out of the
-%   coverages, and the .csv file gives their number (failed_*).  The numbers of false
-%   positives count every selected inactive covariate.
+%TABLES20  Supplementary Table S20: selective inference with the error-calibrated threshold.
 %
 %   TableS20            writes output/tableS20_calibrated_inference.tex and .csv
-%   TableS20('check')   the same code on 2 replications of a few settings (results/check)
-%
-%   Computation: RUN_CALIB_CELL (shared with Table S19) and RUN_SI_CELL (shared with Tables S17
-%   and S18) in the 32 settings.
+%   TableS20('check')   the same on 2 replications of a few settings (results/check)
 if nargin < 1, mode = ''; end
 addpath(genpath(fullfile(fileparts(mfilename('fullpath')), 'matlab')));
 o = repro_setup(mode);
@@ -42,11 +22,11 @@ L = {'% Table S20. Selective inference after SCED with the error-calibrated thre
       '$P<0.05$ \\'], ...
      '\midrule'};
 T = cell(0, 22);
-nfail = zeros(3, 2);       % rules x [signals, false positives] not computed
-tot = zeros(3, 3);           % rows: default, 0.05, 0.2; columns: FP number, covered, computed
+nfail = zeros(3, 2);
+tot = zeros(3, 3);
 nsig = zeros(1, 2);  csig = zeros(1, 2);
 for ci = 1:2
-    L{end + 1} = sprintf('\\multicolumn{14}{l}{\\textit{Case %s}} \\\\', cases(ci)); %#ok<AGROW>
+    L{end + 1} = sprintf('\\multicolumn{14}{l}{\\textit{Case %s}} \\\\', cases(ci));  %#ok<AGROW>
     for n = [300 500]
         for p = [10 40]
             for rho = [0.25 0.5]
@@ -80,15 +60,15 @@ for ci = 1:2
                     nsig = nsig + [a1.sig_n, a2.sig_n];
                     csig = csig + [a1.sig_cov_n, a2.sig_cov_n];
                     L{end + 1} = sprintf('%d & %d & %.2f & %d & %s \\\\', n, p, rho, round(100 * cr), ...
-                        strjoin(fmt_row(v, [1 1 0 1 0 1 0 1 1 1]), ' & ')); %#ok<AGROW>
+                        strjoin(fmt_row(v, [1 1 0 1 0 1 0 1 1 1]), ' & '));  %#ok<AGROW>
                     T(end + 1, :) = [{cases(ci), n, p, rho, round(100 * cr), id}, num2cell(v), ...
                                      {d.sig_fail, d.fp_fail, a1.sig_fail, a1.fp_fail, a2.sig_fail, ...
-                                      a2.fp_fail}]; %#ok<AGROW>
+                                      a2.fp_fail}];  %#ok<AGROW>
                 end
             end
         end
     end
-    if ci == 1, L{end + 1} = '\addlinespace'; end %#ok<AGROW>
+    if ci == 1, L{end + 1} = '\addlinespace'; end  %#ok<AGROW>
 end
 L = [L, {'\bottomrule', '\end{tabular}'}];
 base = fullfile(o.out, 'tableS20_calibrated_inference');
@@ -107,10 +87,8 @@ fprintf(['intervals not computed (failed inversions), signals / false positives:
          'alpha 0.05 %d / %d, alpha 0.2 %d / %d (left out of the coverages above)\n'], nfail');
 end
 
-
 function s = fp_summary(est, lo, hi, nlo, nhi, pval, target, contains, act, in_event)
-% coverage summaries of one rule: signals and false positives in the data sets whose selected model
-% contains the true active set; the coverages over the computed selective intervals (SI_VALID)
+% coverage summaries of one rule
 [p, N] = size(est);
 sel = ~isnan(est);
 isact = false(p, 1);  isact(act) = true;

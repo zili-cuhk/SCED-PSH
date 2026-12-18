@@ -1,12 +1,5 @@
 function cal = fixedR_calibrate(c)
 %FIXEDR_CALIBRATE  tau_C of the censoring times C ~ U(0, tau_C) for 45% censoring.
-%
-%   CALIBRATE_TAU bisects on one sample of c.nbig = 200,000 observations drawn from its private
-%   mt19937ar stream with seed c.seed_cal (separate from the streams of the data sets).  It
-%   simulates only the covariates with a nonzero coefficient, (Z1, Z2, Z6), whose joint law is the
-%   same for p = 10 and p = 40; the calibration is run for both and the two values must agree.
-%   The censoring rate on the calibration sample is recomputed from the same draws.
-%   Saved: c.res/tau.mat (cal) and c.out/fixedR_tau.csv.
 if ~exist(c.res, 'dir'), mkdir(c.res); end
 if ~exist(c.out, 'dir'), mkdir(c.out); end
 ps = unique(c.settings(:, 2))';
@@ -22,7 +15,7 @@ if any(taus ~= taus(1))
 end
 cal = struct('tau', taus(1), 'target', c.target_cr, 'rate_calibration_sample', rates(1), ...
              'nbig', c.nbig, 'seed', c.seed_cal, 'ps', ps, 'taus', taus, 'rates', rates, ...
-             'matlab', version(), 'computer', computer(), 'date', datestr(now, 31)); %#ok<TNOW1,DATST>
+             'matlab', version(), 'computer', computer(), 'date', datestr(now, 31));  %#ok<TNOW1,DATST>
 save(fullfile(c.res, 'tau.mat'), 'cal');
 fixedR_csv(fullfile(c.out, 'fixedR_tau.csv'), ...
            {'tau_C', 'target_censoring', 'censoring_calibration_sample', 'n_calibration', 'seed', ...
@@ -31,7 +24,6 @@ fixedR_csv(fullfile(c.out, 'fixedR_tau.csv'), ...
 fprintf('tau_C = %.10g (target %.2f; censoring on the calibration sample %.5f)\n', cal.tau, ...
         cal.target, cal.rate_calibration_sample);
 end
-
 
 function rate = cal_rate(beta1, beta2, p0, Sigma, tau, nbig, seed)
 % P(T > C) on the calibration sample of CALIBRATE_TAU (the same draws in the same order).

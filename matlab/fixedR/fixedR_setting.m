@@ -1,9 +1,5 @@
 function st = fixedR_setting(c, k)
-%FIXEDR_SETTING  Design and tuning of setting k of FIXEDR_CONFIG (row k of c.settings).
-%
-%   st.n, st.p, st.lam = log(0.55 n), st.cp, st.a = c_p log(275) sqrt(500/n), st.kap = a/lam,
-%   st.Beta (beta1), st.Beta2 (beta2 = -beta1), st.Sigma, st.Rchol (chol(Sigma)), st.S, st.s,
-%   st.N (complement of S, ascending), st.jt (position of the target covariate in S), st.tag.
+%FIXEDR_SETTING  Design and tuning of setting k of FIXEDR_CONFIG.
 n = c.settings(k, 1);
 p = c.settings(k, 2);
 st = struct('k', k, 'n', n, 'p', p);

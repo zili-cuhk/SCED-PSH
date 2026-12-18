@@ -84,7 +84,7 @@ one=function(id){
    rhs=c(rhs,rep(-grid[h],sum(kept)),rep(grid[h],2*sum(!kept)))
    P=kept*L/t0
   }
-  df=sum(b!=0);fits[[h]]=list(s=b!=0,df=df,ic=f$f+df*(log(n)+2*log(p))/n)
+  df=sum(b!=0);fits[[h]]=list(s=b!=0,df=df,ic=f$f+df*(log(n)+2*.75*log(p))/n)
  }
  size=sapply(fits,function(w)w$df);best=which.min(sapply(fits,function(w)w$ic))
  if(size[1]==size[2] && !identical(fits[[1]]$s,fits[[2]]$s)){out$status='different_minima';return(out)}

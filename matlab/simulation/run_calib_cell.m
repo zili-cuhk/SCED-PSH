@@ -1,35 +1,8 @@
 function res = run_calib_cell(id, out_dir, N, fit_dir, alphas, Bboot, nbig)
-%RUN_CALIB_CELL  SCED with the error-calibrated screening threshold (Section 2.7 and Proposition 3
-%   of the paper; Supplementary Section S3.14 and Table S19) in cell id of PAPER_CELLS (data from
-%   the PSH model), on the data sets of Tables 1-2.
+%RUN_CALIB_CELL  SCED with the error-calibrated screening threshold in cell id (Tables S19-S20).
 %
 %   res = RUN_CALIB_CELL(id, out_dir, N, fit_dir)
 %   res = RUN_CALIB_CELL(id, out_dir, N, fit_dir, alphas, Bboot, nbig)
-%
-%   For every replication the data set is regenerated from the seed of the cell, as in
-%   RUN_SI_CELL, and the initial value is the one of SCED with the default rule (fit_dir/
-%   <tag>_arrays.mat, RUN_SCED_CELL, which must exist), recomputed by SCED_INIT and checked
-%   against the saved one; the calibrated threshold needs the unpenalized PSH estimate, so a
-%   replication whose initial value is the relaxed LASSO is skipped (none in cells 13-44).  For
-%   each alpha in alphas (default [0.05 0.2]):
-%     - the threshold lam*kappa = t0*q of SCED_CALIB_THRESHOLD, with Bboot (default 2000)
-%       multipliers from a private stream (mrg32k3a, seed id + 4e6, substream r), the same for
-%       every alpha;
-%     - SCED_FIT at this kappa for every gamma of the candidate set of the default rule, with the
-%       options of RUN_SI_CELL, and gamma chosen by EBIC with xi = 1 (as SCED_TUNE);
-%     - SI_SCED for the selected fit, with the targets of RUN_SI_CELL (the true coefficients when
-%       the selected set contains the true active set, otherwise the coefficients of the PSH
-%       working model with the selected covariates, from one large sample of nbig subjects,
-%       default 1e5, private stream).
-%
-%   Saved: out_dir/<tag>_calib.mat with alphas, and arrays over (covariate, replication, alpha):
-%   beta_hat, supp1 (support after the first sweep), est, se, naive_lo, naive_hi, lo, hi, pval,
-%   pval_naive, target (p x N x na; NaN where not selected); over (replication, alpha): gamma,
-%   kappa, q, t1 (largest step parameter accepted in the first sweep), entered (a covariate that
-%   is zero after the first sweep is nonzero in the output), fitok, done (a nonempty model, with
-%   intervals), in_event, contains_truth; and beta_init, init_mle (1 x N), the design and the
-%   checks check_init (largest difference between the recomputed and the saved initial values)
-%   and check_cr (censoring rates).
 if nargin < 2 || isempty(out_dir), out_dir = fullfile(pwd, 'results', 'psh', 'calib'); end
 if nargin < 3 || isempty(N), N = 200; end
 if nargin < 4 || isempty(fit_dir), fit_dir = fullfile(pwd, 'results', 'psh'); end
@@ -62,7 +35,6 @@ na = numel(alphas);
 fprintf('cell %d (psh): %s, SCED with the calibrated threshold, alpha = %s, N = %d\n', id, c.tag, ...
         mat2str(alphas), N);
 
-% one large sample of the design for the projection targets (private stream, as RUN_SI_CELL)
 sb = RandStream('mt19937ar', 'Seed', id + 3e6);
 prev = RandStream.setGlobalStream(sb);
 Zb = randn(nbig, p) * Rchol;
@@ -84,7 +56,7 @@ cr = zeros(1, N);  dinit = 0;
 bstream = RandStream('mrg32k3a', 'Seed', id + 4e6);
 stream = RandStream('mrg32k3a', 'Seed', id);
 prev = RandStream.setGlobalStream(stream);
-restore = onCleanup(@() RandStream.setGlobalStream(prev)); %#ok<NASGU>
+restore = onCleanup(@() RandStream.setGlobalStream(prev));  %#ok<NASGU>
 for r = 1:N
     stream.Substream = r;
     Z = randn(n, p) * Rchol;
@@ -113,14 +85,14 @@ for r = 1:N
                 best_ic = ic;  bb = b;  ib = info;  gb = g;
             end
         end
-        if isempty(bb), continue; end                % every fit abandoned
+        if isempty(bb), continue; end
         fitok(r, ia) = true;
         gam_sel(r, ia) = gb;
         bhat(:, r, ia) = bb;
         supp1(:, r, ia) = ib.supp1;
         t1(r, ia) = max(ib.t1);
         entered(r, ia) = any(bb ~= 0 & ~ib.supp1(:));
-        if ~any(bb), continue; end                   % empty model: nothing to infer
+        if ~any(bb), continue; end
         o = si_sced(Z, F, bb, lam, kap, ib.t);
         S = o.S;
         in_event(r, ia) = o.in_event;

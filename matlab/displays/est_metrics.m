@@ -1,6 +1,6 @@
 function e = est_metrics(b, s, t)
 %EST_METRICS  BIAS, SE, ASE (SD) and CP of one coefficient over the replications in which it was
-%   selected (b: 1 x N estimates, s: sandwich standard errors, t: target value).
+%   selected (b: estimates, s: standard errors, t: target value).
 sel = (b ~= 0);
 ss = s(sel);  bb = b(sel);  ok = ~isnan(ss);
 e = struct('BIAS', NaN, 'SE', NaN, 'ASE', NaN, 'ASE_SD', NaN, 'CP', NaN, 'Sel', mean(sel), ...

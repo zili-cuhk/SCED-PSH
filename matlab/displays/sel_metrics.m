@@ -1,5 +1,5 @@
 function m = sel_metrics(B, truth, act, rho)
-%SEL_METRICS  Pcorr (%), MSE = (b - b0)' Sigma (b - b0), FP, FN and Size of the estimates B (p x N).
+%SEL_METRICS  Pcorr (%), MSE, FP, FN and Size of the estimates B (p x N).
 [p, N] = size(B);
 ix = 1:p;
 Sigma = rho .^ abs(ix - ix');

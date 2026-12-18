@@ -1,17 +1,11 @@
 function [best, path] = sced_tune(Z, F, beta_init, gamma_grid, kappa_grid, lam, opt, ebic_xi)
-%SCED_TUNE  SCED on a (kappa, gamma) grid, every fit started from the same beta_init;
-%   the pair minimizing the extended BIC of eq. (10) (SCED_EBIC, halved),
-%       EBIC_xi / 2 = -l_n(beta_hat)/n + df*(log(n) + 2*xi*log(p))/(2n),
-%   is selected (xi = 1: SCED's default rule; xi = 0 is the usual BIC).
+%SCED_TUNE  SCED on a grid of (gamma, kappa) from one initial value, chosen by EBIC (SCED_EBIC).
 %
 %   [best, path] = SCED_TUNE(Z, F, beta_init, gamma_grid, kappa_grid)
 %   [best, path] = SCED_TUNE(Z, F, beta_init, gamma_grid, kappa_grid, lam, opt, ebic_xi)
-%     lam     : global penalty level; [] -> log(n0), n0 = number of uncensored subjects
-%     opt     : passed to SCED_FIT (blocks, pen, t0, tol, kkt_tol, maxit, ...)
-%     ebic_xi : EBIC parameter xi in [0, 1] (default 1)
-%   best.beta, best.gamma, best.kappa, best.theta, best.lam, best.ic, best.df,
-%   best.iter, best.converged, best.kkt;  path(k) holds the same summaries and the coefficient
-%   vector (path(k).beta) for every grid point, so other criteria can be applied to the same fits.
+%     lam       [] gives log(n0)
+%     opt       passed to SCED_FIT
+%     ebic_xi   default 1
 
 n = F.n;
 p = size(Z, 2);
@@ -33,7 +27,7 @@ for a = 1:nk
         th = gam ^ (-2);
         [bhat, info] = sced_fit(Z, F, beta_init, lam, kap, th, opt);
         ic = sced_ebic(info.loss, nnz(bhat), n, p, ebic_xi);
-        if info.dense                    % abandoned fit (more than opt.df_max nonzeros)
+        if info.dense
             ic = inf;
         end
         idx = idx + 1;

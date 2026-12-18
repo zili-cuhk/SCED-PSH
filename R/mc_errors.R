@@ -1,10 +1,5 @@
-# Monte Carlo standard errors for Tables S25-S28 (Supplementary Sections S3.19-S3.21), from the
-# replication records of one complete run (Run.* directory of run_R.sh).  Base R.  Reads only;
-# writes the CSV named by the second argument, outside the run directory.
+# Monte Carlo standard errors for Tables S25-S28 from the records of one run of run_R.sh.
 #   Rscript --vanilla mc_errors.R <Run directory> <output csv>
-# Every proportion is k/m in percent with the binomial Monte Carlo standard error
-# 100*sqrt(p*(1-p)/m); a paired difference of two 0/1 indicators on the same reports has the
-# standard error 100*sd(a-b)/sqrt(m).  A zero denominator gives NA and missing_denominator = 1.
 args <- commandArgs(TRUE)
 stopifnot(length(args) == 2)
 run <- args[1]

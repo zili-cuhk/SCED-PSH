@@ -1,21 +1,7 @@
 function FigureS1(mode)
-%FIGURES1  Supplementary Figure S1: the one-coordinate thresholding rules of Proposition 1 of the
-%   paper, for the loss t*(beta - z)^2/2 with t = 1 and lambda = log(225) (n = 300, 25% censoring), at
-%   the common threshold lambda*kappa/t = 0.379 of SCED with kappa = 0.07:
-%     SCED and LSELO (kappa = 0, with the gamma that gives the same threshold): the limit of the
-%       iteration (8) started at beta = z (THR_RULE; Proposition 1(a), (b));
-%     lasso, SCAD (a = 3.7) and MCP (gamma = 2.7) with tuning parameter mu equal to the threshold:
-%       their univariate coordinate-descent rules (Proposition 1(c), as in CMP_NCV);
-%     SELO (tau = 0.01): the global univariate minimizer (CMP_SELO_THRESH; Proposition 1(d)), with
-%       the mu whose threshold U_S equals 0.379 (nested bisection).
-%   (a) The output against z.
-%   (b) The relative shrinkage 1 - |output|/|z| of a retained coefficient against z divided by the
-%       threshold (log scale; zero shrinkage, beyond a*mu for SCAD and gamma*mu for MCP, not drawn),
-%       with SCED for the smallest and the largest gamma of the candidate set.
-%   The log line gives the numbers quoted in Section 2.3 and Supplementary Section S5.6: the relative
-%   shrinkage at the threshold and at 1.5 times it for every rule, and the bound of Proposition 1(b).
+%FIGURES1  Supplementary Figure S1: the one-coordinate thresholding rules of Proposition 1.
 %
-%   FigureS1            writes output/figureS1_thresholding.pdf (no simulation; seconds)
+%   FigureS1            writes output/figureS1_thresholding.pdf
 %   FigureS1('check')   writes it to results/check/output
 if nargin < 1, mode = ''; end
 addpath(genpath(fullfile(fileparts(mfilename('fullpath')), 'matlab')));
@@ -24,16 +10,15 @@ o = repro_setup(mode);
 lam = log(225);
 t = 1;
 kap = 0.07;
-gams = [5.0e-4 4.57e-3];                       % smallest and largest gamma of the candidate set
+gams = [5.0e-4 4.57e-3];
 thr = lam * kap / t;
-aS = 3.7;                                      % SCAD a, as in CMP_FIT
-gM = 2.7;                                      % MCP gamma, as in CMP_FIT
-tauS = 0.01;                                   % SELO tau, as in CMP_FIT
+aS = 3.7;
+gM = 2.7;
+tauS = 0.01;
 gamL = lselo_gamma(thr, lam, t);
 muS = selo_mu(thr, tauS);
 US = selo_threshold(muS, tauS);
 
-% ---- rules (t = 1, so y = t*z = z)
 names = {'lasso', sprintf('SCAD, a = %g', aS), sprintf('MCP, \\gamma = %g', gM), ...
          sprintf('SELO, \\tau = %g', tauS), 'LSELO', sprintf('SCED, \\gamma = %.3g', gams(1)), ...
          sprintf('SCED, \\gamma = %.3g', gams(2))};
@@ -52,17 +37,16 @@ y = c * thr;
 R = nan(numel(rule), numel(c));
 for k = 1:numel(rule)
     r = 1 - abs(rule{k}(y)) ./ y;
-    r(r <= 0) = NaN;                           % zero shrinkage: not drawn on the log scale
+    r(r <= 0) = NaN;
     R(k, :) = r;
 end
 
-% ---- plot
 f = figure('Visible', 'off', 'Units', 'centimeters', 'Position', [0 0 18 8.5], 'Color', 'w');
 tl = tiledlayout(f, 1, 2, 'TileSpacing', 'compact', 'Padding', 'compact');
 ax = nexttile(tl);
 hold(ax, 'on');
 plot(ax, z, z, ':', 'Color', [0.55 0.55 0.55], 'LineWidth', 0.6);
-for k = 1:6                                    % the rules of SCED for the two gammas coincide
+for k = 1:6
     plot(ax, z, rule{k}(z), sty{k}, 'Color', col(k, :), 'LineWidth', lw(k));
 end
 set(ax, 'FontSize', 8, 'Box', 'on', 'Layer', 'top');
@@ -86,7 +70,7 @@ ylabel(ax, 'relative shrinkage', 'FontSize', 9);
 title(ax, '(b) Shrinkage of the retained coefficient', 'FontSize', 9, 'FontWeight', 'normal');
 lg = legend(ax, h, names, 'NumColumns', 4, 'FontSize', 7, 'Box', 'off');
 try
-    lg.Layout.Tile = 'south';                  % one legend below both panels (R2020b and later)
+    lg.Layout.Tile = 'south';
 catch
     lg.Location = 'southoutside';
 end
@@ -103,11 +87,9 @@ end
 fprintf(' bound of Proposition 1(b): %.4g and %.4g\n', 64 * gams .^ 2 * t ^ 3 / (9 * lam ^ 3 * kap ^ 4));
 end
 
-
 function v = fz(v)
 if isnan(v), v = 0; end
 end
-
 
 function b = scad_rule(z, m, a)
 %SCAD_RULE  Univariate SCAD rule with unit curvature (Fan and Li, 2001; as CMP_NCV with v = 1).
@@ -121,7 +103,6 @@ i3 = az > a * m;
 b(i3) = z(i3);
 end
 
-
 function b = mcp_rule(z, m, g)
 %MCP_RULE  Univariate MCP rule with unit curvature (Zhang, 2010; as CMP_NCV with v = 1).
 az = abs(z);
@@ -131,7 +112,6 @@ b(i1) = sign(z(i1)) .* g .* (az(i1) - m) / (g - 1);
 i2 = az > g * m;
 b(i2) = z(i2);
 end
-
 
 function U = selo_threshold(mu, tau)
 %SELO_THRESHOLD  The threshold U_S of the SELO rule (CMP_SELO_THRESH) by bisection.
@@ -144,7 +124,6 @@ end
 U = hi;
 end
 
-
 function mu = selo_mu(thr, tau)
 %SELO_MU  The mu of SELO whose threshold U_S equals thr (U_S is increasing in mu; bisection).
 lo = thr ^ 2 / 4;
@@ -156,10 +135,8 @@ end
 mu = (lo + hi) / 2;
 end
 
-
 function tau = lselo_tau(lam, gam, t)
-%LSELO_TAU  Threshold of the LSELO iteration (Proposition 1(a)): the local minimum of
-%   g(u) = u + (lam/t)*psi'(u) on [gamma, Inf), kappa = 0.
+%LSELO_TAU  Threshold of the LSELO iteration (Proposition 1(a)).
 g = @(u) u + (lam / t) * sced_dpsi(u, 0, gam ^ -2);
 b2 = (6 * lam * gam ^ 2 / t) ^ 0.25;
 [~, tau] = fminbnd(g, gam, 10 * b2, optimset('TolX', 1e-12));
